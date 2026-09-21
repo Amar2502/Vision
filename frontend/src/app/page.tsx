@@ -1,120 +1,146 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChatView } from "@/components/vision/ChatView";
-import { Header } from "@/components/vision/Header";
-import { FilterBar } from "@/components/vision/FilterBar";
-import { HazardMap, type HazardMapHandle } from "@/components/vision/HazardMap";
-import { NewsGrid } from "@/components/vision/NewsGrid";
-import { fetchVideos, streamFeeds } from "@/lib/vision/api";
-import type { FeedItem, VideoItem, VisionTab } from "@/lib/vision/types";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import type {
+  FeedItem,
+  EarthquakeEvent,
+  VideoItem,
+  WorkspaceView,
+} from "@/lib/vision/types";
+import { streamFeeds, fetchEarthquakes, fetchVideos } from "@/lib/vision/api";
+import { AppHeader } from "@/components/workspace/AppHeader";
+import { Sidebar } from "@/components/workspace/Sidebar";
+import { FeedList } from "@/components/workspace/FeedList";
+import { GlobePanel } from "@/components/workspace/GlobePanel";
+import { VideosPanel } from "@/components/workspace/VideosPanel";
+import { AgentDrawer } from "@/components/workspace/AgentDrawer";
+import { StatusBar } from "@/components/workspace/StatusBar";
 
-export default function VisionDashboard() {
-  const [activeTab, setActiveTab] = useState<VisionTab>("news");
+export default function VisionWorkspace() {
+  // Navigation & Workspace View State
+  const [currentView, setCurrentView] = useState<WorkspaceView>("split");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
+
+  // Data States
   const [feeds, setFeeds] = useState<FeedItem[] | null>(null);
-  const [feedsError, setFeedsError] = useState(false);
   const [feedsLoading, setFeedsLoading] = useState(true);
+  const [earthquakes, setEarthquakes] = useState<EarthquakeEvent[]>([]);
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
-  const [videosError, setVideosError] = useState(false);
   const [videosLoading, setVideosLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const [search, setSearch] = useState("");
+  // Filtering States
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [minImportance, setMinImportance] = useState(0);
-  const [categoryFilter, setCategoryFilter] = useState("");
 
-  const hazardMapRef = useRef<HazardMapHandle>(null);
-  const feedsEverLoaded = useRef(false);
-  const videosEverLoaded = useRef(false);
+  // Cross-component prompt to trigger agent
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
 
+  // ---------------------------------------------------------------------------
+  // Data Loading Pipelines
+  // ---------------------------------------------------------------------------
   const loadFeeds = useCallback(async (refresh = false) => {
-    if (!refresh) {
-      setFeedsLoading(true);
-    }
-    setFeedsError(false);
+    if (!refresh) setFeedsLoading(true);
 
     try {
       const accumulated: FeedItem[] = [];
       await streamFeeds((incoming) => {
         accumulated.push(...incoming);
+        setFeeds([...accumulated]);
         if (!refresh) {
-          setFeeds([...accumulated]);
+          // Instant unblock as soon as cached batch arrives
+          setFeedsLoading(false);
         }
       });
       setFeeds([...accumulated]);
-      feedsEverLoaded.current = true;
     } catch (err) {
-      console.error(err);
-      setFeedsError(true);
-      if (!refresh || !feedsEverLoaded.current) {
-        setFeeds([]);
-      }
+      console.error("Feeds stream error:", err);
+      if (!refresh) setFeeds([]);
     } finally {
       setFeedsLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    loadFeeds();
-  }, [loadFeeds]);
+  const loadEarthquakes = useCallback(async () => {
+    try {
+      const data = await fetchEarthquakes();
+      setEarthquakes(data);
+    } catch (err) {
+      console.error("Earthquake fetch error:", err);
+      setEarthquakes([]);
+    }
+  }, []);
 
   const loadVideos = useCallback(async (refresh = false) => {
-    if (!refresh) {
-      setVideosLoading(true);
-    }
-    setVideosError(false);
-
+    if (!refresh) setVideosLoading(true);
     try {
-      setVideos(await fetchVideos());
-      videosEverLoaded.current = true;
+      const data = await fetchVideos();
+      setVideos(data);
     } catch (err) {
-      console.error(err);
-      setVideosError(true);
-      if (!refresh || !videosEverLoaded.current) {
-        setVideos([]);
-      }
+      console.error("Videos fetch error:", err);
+      setVideos([]);
     } finally {
       setVideosLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    loadFeeds();
+    loadEarthquakes();
     loadVideos();
-  }, [loadVideos]);
+  }, [loadFeeds, loadEarthquakes, loadVideos]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await Promise.all([
         loadFeeds(true),
+        loadEarthquakes(),
         loadVideos(true),
-        hazardMapRef.current?.refresh() ?? Promise.resolve(),
       ]);
     } finally {
       setRefreshing(false);
     }
-  }, [loadFeeds, loadVideos]);
+  }, [loadFeeds, loadEarthquakes, loadVideos]);
 
-  const handleCountrySelect = useCallback((country: string | null) => {
-    setSelectedCountry((prev) =>
-      country && prev === country ? null : country
-    );
+  // ---------------------------------------------------------------------------
+  // Keyboard Shortcuts (1, 2, 3, 4, C)
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't trigger shortcuts if user is typing in an input / textarea
+      const target = e.target as HTMLElement;
+      if (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.key === "1") setCurrentView("split");
+      else if (e.key === "2") setCurrentView("feed");
+      else if (e.key === "3") setCurrentView("globe");
+      else if (e.key === "4") setCurrentView("videos");
+      else if (e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        setCopilotOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const allCategories = useMemo(() => {
-    if (!feeds) return [];
-    const cats = new Set<string>();
-    for (const f of feeds) {
-      cats.add(f.category || "Uncategorized");
-    }
-    return Array.from(cats).sort((a, b) => a.localeCompare(b));
-  }, [feeds]);
-
+  // ---------------------------------------------------------------------------
+  // Filter Logic
+  // ---------------------------------------------------------------------------
   const filteredFeeds = useMemo(() => {
     if (!feeds) return null;
-
-    const query = search.trim().toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
 
     return feeds.filter((item) => {
       if (selectedCountry && !item.country?.includes(selectedCountry)) {
@@ -123,7 +149,10 @@ export default function VisionDashboard() {
       if (minImportance > 0 && (item.importance ?? 0) < minImportance) {
         return false;
       }
-      if (categoryFilter && (item.category || "Uncategorized") !== categoryFilter) {
+      if (
+        selectedCategory &&
+        (item.category || "Uncategorized") !== selectedCategory
+      ) {
         return false;
       }
       if (query) {
@@ -132,77 +161,140 @@ export default function VisionDashboard() {
       }
       return true;
     });
-  }, [feeds, selectedCountry, minImportance, categoryFilter, search]);
+  }, [feeds, selectedCountry, minImportance, selectedCategory, searchQuery]);
 
-  const feedsLive =
-    !feedsError && feeds !== null && feeds.length > 0;
-  const feedsPulsing = feedsLive && (feedsLoading || refreshing);
-  const videosLive =
-    !videosError && videos !== null && videos.length > 0;
-  const videosPulsing = videosLive && (videosLoading || refreshing);
+  const criticalCount = useMemo(() => {
+    if (!feeds) return 0;
+    return feeds.filter((f) => (f.importance ?? 0) >= 5).length;
+  }, [feeds]);
+
+  // ---------------------------------------------------------------------------
+  // Handlers
+  // ---------------------------------------------------------------------------
+  const handleAskAgent = useCallback((item: FeedItem) => {
+    const prompt = `Analyze and provide a strategic briefing on this news dispatch:\nTitle: "${item.title}"\nSource: ${item.source}\nLink: ${item.link}`;
+    setPendingPrompt(prompt);
+    setCopilotOpen(true);
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setSearchQuery("");
+    setSelectedCategory("");
+    setSelectedCountry(null);
+    setMinImportance(0);
+  }, []);
 
   return (
-    <div
-      className={[
-        "block min-h-screen w-full text-[#e6e9ef] text-[13px] leading-[1.4]",
-        "px-[22px] pt-[18px] pb-8 max-[640px]:p-3",
-        "bg-[#0a0d14]",
-        "bg-[radial-gradient(1200px_600px_at_10%_-10%,rgba(56,189,248,0.06),transparent_60%),radial-gradient(1000px_500px_at_110%_0%,rgba(249,115,22,0.05),transparent_60%)]",
-      ].join(" ")}
-    >
-      <Header
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#070a11] text-slate-100 font-sans">
+      {/* 1. Top Command Header */}
+      <AppHeader
+        currentView={currentView}
+        onViewChange={setCurrentView}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        copilotOpen={copilotOpen}
+        onToggleCopilot={() => setCopilotOpen(!copilotOpen)}
         refreshing={refreshing}
         onRefresh={handleRefresh}
+        totalArticles={feeds?.length ?? 0}
+        criticalCount={criticalCount}
       />
 
-      <main>
-        {activeTab === "news" ? (
-          <>
-            <HazardMap
-              ref={hazardMapRef}
-              feeds={feeds}
-              feedsError={feedsError}
-              feedsLoading={feedsLoading}
-              refreshing={refreshing}
-              selectedCountry={selectedCountry}
-              onCountrySelect={handleCountrySelect}
-            />
+      {/* 2. Middle Body: Sidebar + Main Workspace + Copilot Drawer */}
+      <div className="flex-1 flex min-h-0 relative overflow-hidden">
+        {/* Left Sidebar */}
+        <Sidebar
+          feeds={feeds}
+          earthquakes={earthquakes}
+          selectedCategory={selectedCategory}
+          onCategorySelect={setSelectedCategory}
+          selectedCountry={selectedCountry}
+          onCountrySelect={setSelectedCountry}
+          minImportance={minImportance}
+          onMinImportanceChange={setMinImportance}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        />
 
-            {feeds && feeds.length > 0 ? (
-              <FilterBar
-                search={search}
-                onSearchChange={setSearch}
-                selectedCountry={selectedCountry}
-                onCountryClear={() => setSelectedCountry(null)}
-                minImportance={minImportance}
-                onMinImportanceChange={setMinImportance}
-                categoryFilter={categoryFilter}
-                onCategoryFilterChange={setCategoryFilter}
-                categories={allCategories}
-                resultCount={filteredFeeds?.length ?? 0}
-                totalCount={feeds.length}
-              />
-            ) : null}
+        {/* Center Workspace (Changes based on currentView) */}
+        <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[#070a11]">
+          {currentView === "split" && (
+            <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-white/[0.06]">
+              {/* Globe Section in Split View */}
+              <div className="h-[42%] lg:h-full lg:w-[48%] relative shrink-0">
+                <GlobePanel
+                  feeds={filteredFeeds}
+                  earthquakes={earthquakes}
+                  selectedCountry={selectedCountry}
+                  onCountrySelect={setSelectedCountry}
+                  fullscreen={false}
+                  onToggleFullscreen={() => setCurrentView("globe")}
+                />
+              </div>
 
-            <NewsGrid
+              {/* Feed Stream in Split View */}
+              <div className="flex-1 h-[58%] lg:h-full min-h-0 flex flex-col">
+                <FeedList
+                  feeds={filteredFeeds}
+                  loading={feedsLoading}
+                  onAskAgent={handleAskAgent}
+                  onCountrySelect={setSelectedCountry}
+                  selectedCountry={selectedCountry}
+                  selectedCategory={selectedCategory}
+                  minImportance={minImportance}
+                  onResetFilters={handleResetFilters}
+                />
+              </div>
+            </div>
+          )}
+
+          {currentView === "feed" && (
+            <FeedList
               feeds={filteredFeeds}
-              feedsError={feedsError}
-              feedsLoading={feedsLoading && feeds === null}
-              feedsLive={feedsLive}
-              feedsPulsing={feedsPulsing}
+              loading={feedsLoading}
+              onAskAgent={handleAskAgent}
+              onCountrySelect={setSelectedCountry}
               selectedCountry={selectedCountry}
-              videos={videos}
-              videosError={videosError}
-              videosLive={videosLive}
-              videosPulsing={videosPulsing}
+              selectedCategory={selectedCategory}
+              minImportance={minImportance}
+              onResetFilters={handleResetFilters}
             />
-          </>
-        ) : (
-          <ChatView />
-        )}
-      </main>
+          )}
+
+          {currentView === "globe" && (
+            <div className="flex-1 w-full h-full relative">
+              <GlobePanel
+                feeds={filteredFeeds}
+                earthquakes={earthquakes}
+                selectedCountry={selectedCountry}
+                onCountrySelect={setSelectedCountry}
+                fullscreen={true}
+                onToggleFullscreen={() => setCurrentView("split")}
+              />
+            </div>
+          )}
+
+          {currentView === "videos" && (
+            <VideosPanel videos={videos} loading={videosLoading} />
+          )}
+        </main>
+
+        {/* Right Copilot Drawer (Vision Agent) */}
+        <AgentDrawer
+          open={copilotOpen}
+          onClose={() => setCopilotOpen(false)}
+          pendingPrompt={pendingPrompt}
+          onClearPendingPrompt={() => setPendingPrompt(null)}
+        />
+      </div>
+
+      {/* 3. Bottom Status Bar */}
+      <StatusBar
+        articleCount={feeds?.length ?? 0}
+        earthquakeCount={earthquakes.length}
+        loading={feedsLoading}
+        refreshing={refreshing}
+      />
     </div>
   );
 }

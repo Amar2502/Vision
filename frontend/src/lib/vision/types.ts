@@ -29,6 +29,8 @@ export interface VideoItem {
 
 export type VisionTab = "news" | "chat";
 
+export type WorkspaceView = "split" | "feed" | "globe" | "videos";
+
 export type ChatStreamEvent =
   | { event: "on_tool_start"; name: string }
   | { event: "on_tool_end"; name: string; output: unknown }

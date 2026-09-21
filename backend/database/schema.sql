@@ -9,3 +9,7 @@ CREATE TABLE IF NOT EXISTS articles(
     country TEXT,
     importance INTEGER
 );
+
+CREATE INDEX IF NOT EXISTS idx_articles_published ON articles(published);
+CREATE INDEX IF NOT EXISTS idx_articles_category ON articles(category);
+CREATE INDEX IF NOT EXISTS idx_articles_importance ON articles(importance);

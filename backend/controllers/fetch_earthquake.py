@@ -1,5 +1,5 @@
 import time
-from datetime import date, timedelta
+from datetime import datetime, timezone, timedelta
 from typing import List
 import httpx
 from models import earthquakeEvent
@@ -8,10 +8,11 @@ async def fetch_earthquake():
 
     start = time.time()
 
+    now = datetime.now(timezone.utc)
     params = {
-    "format": "geojson",
-    "starttime": date.today() - timedelta(days=1),
-    "endtime": date.today()
+        "format": "geojson",
+        "starttime": (now - timedelta(days=1)).isoformat(),
+        "endtime": now.isoformat(),
     }   
 
     earthquakes: List[earthquakeEvent] = []

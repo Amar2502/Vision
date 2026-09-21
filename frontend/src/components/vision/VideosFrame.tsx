@@ -8,11 +8,12 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { SummarizeIcon } from "@/components/vision/NewsItem";
 import { LiveBadge } from "@/components/vision/LiveBadge";
 import { NO_VIDEO_TRANSCRIPT, summarizeVideo } from "@/lib/vision/api";
+import { soundFx } from "@/lib/vision/sound";
 import { timeAgo } from "@/lib/vision/helpers";
 import type { VideoItem } from "@/lib/vision/types";
+import { Play, Sparkles, Tv } from "lucide-react";
 
 function groupVideosBySource(
   videos: VideoItem[] | null
@@ -117,62 +118,48 @@ export function VideosFrame({ videos, error, live, pulsing }: VideosFrameProps) 
   }, [active?.id, aiSummary, summarizeLoading, noTranscript]);
 
   const handleSummarizeOpenChange = (open: boolean) => {
+    soundFx.playClick();
     setPopoverOpen(open);
     if (open) fetchVideoSummary();
   };
 
   const switchSource = (source: string) => {
+    soundFx.playClick();
     setActiveSource(source);
     setActiveVideoIdx(0);
   };
 
   return (
-    <section
-      className={[
-        "relative flex flex-col col-span-1 sm:col-span-2",
-        "h-[420px] max-[640px]:h-[380px] overflow-hidden rounded-md",
-        "bg-[#11151f] border border-[#1f2533] transition-colors duration-200 hover:border-[#2a3245]",
-        "before:content-[''] before:absolute before:top-0 before:left-0 before:right-0",
-        "before:h-0.5 before:bg-[#ef4444] before:opacity-85",
-      ].join(" ")}
-    >
-      <div className="flex items-center justify-between gap-2 py-3 px-3 pb-2.5 border-b border-[#1a1f2b]">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
-          <svg
-            className="w-3.5 h-3.5 shrink-0 text-[#ef4444]"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.26 5 12 5 12 5s-6.26 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26.2 26.2 0 0 0 2 12a26.2 26.2 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.74 19 12 19 12 19s6.26 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26.2 26.2 0 0 0 22 12a26.2 26.2 0 0 0-.4-4.8z"
-              fill="currentColor"
-            />
-            <path d="M10 15.5v-7l6 3.5-6 3.5z" fill="#11151f" />
-          </svg>
-          <div className="min-w-0 text-xs font-bold tracking-[1.4px] uppercase text-[#e6e9ef] overflow-hidden text-ellipsis whitespace-nowrap">
-            Videos
-          </div>
+    <section className="vision-card flex flex-col col-span-1 sm:col-span-2 h-[440px] max-[640px]:h-[380px] overflow-hidden">
+      {/* Header Bar */}
+      <div className="flex items-center justify-between gap-2 p-3.5 border-b border-white/10 bg-gray-900/50">
+        <div className="flex items-center gap-2 min-w-0">
+          <Tv className="w-4 h-4 text-red-400 shrink-0" />
+          <h3 className="text-xs font-bold tracking-wider uppercase text-gray-200 truncate m-0">
+            Video Briefings
+          </h3>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <LiveBadge active={live} pulsing={pulsing} variant="red" />
-          <span className="text-[10px] font-semibold text-[#8a93a6] py-0.5 px-[7px] rounded-[10px] bg-[#161b27] border border-[#1f2533] min-w-[22px] text-center">
-            {videos === null ? "\u2026" : count}
+          <span className="text-[11px] font-mono text-gray-400 bg-gray-900 border border-white/10 px-2 py-0.5 rounded-full min-w-[22px] text-center">
+            {videos === null ? "..." : `${count}`}
           </span>
         </div>
       </div>
 
+      {/* Source Tabs */}
       <div
         role="tablist"
         aria-label="Video sources"
-        className="flex gap-1 px-2 py-1.5 border-b border-[#1a1f2b] shrink-0"
+        className="flex gap-2 px-3 py-2 border-b border-white/10 bg-gray-950 shrink-0"
       >
         {videos === null ? (
-          <span className="text-[10px] text-[#5b6273] py-1.5 px-2.5 tracking-[0.6px] uppercase">
-            Loading sources&hellip;
+          <span className="text-xs text-gray-500 py-0.5">
+            Loading sources...
           </span>
         ) : sources.length === 0 ? (
-          <span className="text-[10px] text-[#5b6273] py-1.5 px-2.5 tracking-[0.6px] uppercase">
-            {error ? "Failed to load videos." : "No video sources available."}
+          <span className="text-xs text-red-400 py-0.5">
+            No video sources.
           </span>
         ) : (
           sources.map((source) => {
@@ -184,20 +171,17 @@ export function VideosFrame({ videos, error, live, pulsing }: VideosFrameProps) 
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                aria-controls={`videos-panel-${source.replace(/\s+/g, "-")}`}
                 onClick={() => switchSource(source)}
                 className={[
-                  "inline-flex items-center gap-2 py-1.5 px-3 rounded-md cursor-pointer",
-                  "text-[10.5px] font-bold tracking-[0.8px] uppercase",
-                  "border transition-[color,background,border-color,box-shadow] duration-180",
+                  "inline-flex items-center gap-1.5 py-1 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer",
                   isActive
-                    ? "text-[#ef4444] bg-[rgba(239,68,68,0.10)] border-[rgba(239,68,68,0.40)] shadow-[0_0_12px_rgba(239,68,68,0.25)_inset]"
-                    : "bg-transparent border-transparent text-[#8a93a6] hover:text-[#e6e9ef] hover:bg-white/4",
+                    ? "text-white bg-gray-800 border border-white/10"
+                    : "text-gray-400 hover:text-gray-200 hover:bg-gray-900",
                 ].join(" ")}
               >
-                <span className="truncate max-[640px]:max-w-[88px]">{source}</span>
-                <span className="text-[9px] font-semibold text-[#8a93a6] py-0.5 px-1.5 rounded-[8px] bg-[#161b27] border border-[#1f2533] min-w-[18px] text-center">
-                  {sourceCount}
+                <span>{source}</span>
+                <span className="text-[10px] text-gray-500 font-mono">
+                  ({sourceCount})
                 </span>
               </button>
             );
@@ -205,15 +189,8 @@ export function VideosFrame({ videos, error, live, pulsing }: VideosFrameProps) 
         )}
       </div>
 
-      <div
-        id={
-          activeSource
-            ? `videos-panel-${activeSource.replace(/\s+/g, "-")}`
-            : "videos-panel"
-        }
-        role="tabpanel"
-        className="flex flex-1 min-h-0"
-      >
+      {/* Main Embed & Playlist Grid */}
+      <div className="flex flex-1 min-h-0">
         <div className="flex-1 min-w-0 bg-black relative overflow-hidden">
           {active?.id ? (
             <>
@@ -232,20 +209,16 @@ export function VideosFrame({ videos, error, live, pulsing }: VideosFrameProps) 
                     type="button"
                     aria-label="Summarize video"
                     className={[
-                      "absolute top-2.5 right-2.5 z-20 flex items-center justify-center",
-                      "w-7 h-7 rounded-md border transition-[color,background,border-color,box-shadow] duration-200",
+                      "absolute top-3 right-3 z-20 flex items-center justify-center p-1.5 rounded-md border transition-colors cursor-pointer",
                       popoverOpen
-                        ? "text-[#ef4444] bg-[rgba(239,68,68,0.15)] border-[rgba(239,68,68,0.45)] shadow-[0_0_10px_rgba(239,68,68,0.2)]"
-                        : "text-[#e6e9ef] bg-[rgba(10,13,20,0.75)] border-[#1f2533] hover:text-[#ef4444] hover:border-[rgba(239,68,68,0.4)] hover:bg-[rgba(239,68,68,0.08)]",
-                      summarizeLoading
-                        ? "cursor-wait opacity-80"
-                        : "cursor-pointer",
+                        ? "text-red-400 bg-gray-900 border-red-500/30"
+                        : "text-gray-200 bg-gray-950/80 border-white/10 hover:text-red-400 hover:border-red-500/30",
                     ].join(" ")}
                   >
                     {summarizeLoading ? (
-                      <span className="w-3.5 h-3.5 border-2 border-transparent border-t-current rounded-full animate-spin" />
+                      <span className="w-3.5 h-3.5 border-2 border-transparent border-t-current rounded-full animate-spin block" />
                     ) : (
-                      <SummarizeIcon className="w-3.5 h-3.5" />
+                      <Sparkles className="w-3.5 h-3.5" />
                     )}
                   </button>
                 </PopoverTrigger>
@@ -254,130 +227,102 @@ export function VideosFrame({ videos, error, live, pulsing }: VideosFrameProps) 
                   align="start"
                   sideOffset={8}
                   collisionPadding={12}
-                  className={[
-                    "w-[min(92vw,32rem)] sm:w-lg max-w-lg",
-                    "max-h-[min(75vh,480px)] p-0 gap-0 overflow-hidden",
-                    "bg-[#161b27] text-[#e6e9ef] border-[#1f2533]",
-                    "shadow-[0_16px_48px_rgba(0,0,0,0.55)] ring-1 ring-[#2a3245]",
-                  ].join(" ")}
+                  className="w-[min(92vw,32rem)] sm:w-lg max-w-lg max-h-[min(75vh,480px)] p-0 bg-gray-900 text-gray-100 border border-white/10 shadow-2xl rounded-xl overflow-hidden"
                 >
-                  <PopoverHeader className="shrink-0 gap-1 px-4 pt-4 pb-3 border-b border-[#1a1f2b]">
-                    <PopoverTitle className="flex items-center gap-2 text-[11px] font-bold tracking-[1.2px] uppercase text-[#ef4444]">
-                      <SummarizeIcon className="w-3.5 h-3.5" />
-                      Video Summary
+                  <PopoverHeader className="shrink-0 gap-1 p-4 border-b border-white/10 bg-gray-950">
+                    <PopoverTitle className="flex items-center gap-2 text-xs font-semibold text-red-400 m-0">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Video Transcript Summary
                     </PopoverTitle>
-                    <p className="text-[11px] text-[#8a93a6] font-normal leading-snug line-clamp-2 m-0">
+                    <p className="text-xs text-gray-400 font-normal leading-snug line-clamp-2 m-0 mt-1">
                       {active.title}
                     </p>
                   </PopoverHeader>
-                  <div className="overflow-y-auto px-4 py-3.5 min-h-[120px] max-h-[min(60vh,380px)] [scrollbar-color:#2a3245_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-[#232a3a] [&::-webkit-scrollbar-thumb]:rounded">
+                  <div className="p-4 overflow-y-auto min-h-[120px] max-h-[380px] text-xs leading-relaxed text-gray-300">
                     {summarizeLoading ? (
-                      <p className="text-[13px] text-[#8a93a6] m-0 leading-relaxed">
-                        Fetching transcript and summarizing&hellip;
-                      </p>
+                      <div className="flex items-center gap-2 text-gray-400">
+                        <span className="w-3 h-3 border-2 border-transparent border-t-red-400 rounded-full animate-spin" />
+                        Fetching video transcript...
+                      </div>
                     ) : noTranscript ? (
-                      <p className="text-[13px] text-[#f59e0b] m-0 leading-relaxed">
-                        No transcript found for this video. Summaries need
-                        captions or subtitles on YouTube.
+                      <p className="text-amber-400 m-0">
+                        No transcript available for this video.
                       </p>
                     ) : summarizeError ? (
-                      <p className="text-[13px] text-[#ef4444] m-0 leading-relaxed">
-                        {summarizeError}
-                      </p>
+                      <p className="text-red-400 m-0">{summarizeError}</p>
                     ) : aiSummary ? (
-                      <p className="text-[13px] text-[#c8cdd8] m-0 leading-[1.65] whitespace-pre-wrap">
+                      <div className="whitespace-pre-wrap leading-relaxed">
                         {aiSummary}
-                      </p>
-                    ) : (
-                      <p className="text-[13px] text-[#8a93a6] m-0 leading-relaxed">
-                        Preparing summary&hellip;
-                      </p>
-                    )}
+                      </div>
+                    ) : null}
                   </div>
                 </PopoverContent>
               </Popover>
 
-              <div className="absolute left-0 right-0 bottom-0 pointer-events-none px-3 py-2 bg-[linear-gradient(180deg,transparent,rgba(10,13,20,0.85))]">
-                <div className="text-[9px] tracking-[1px] uppercase text-[#8a93a6] font-bold mb-0.5">
+              <div className="absolute left-0 right-0 bottom-0 pointer-events-none p-3 bg-gradient-to-t from-gray-950 via-gray-950/80 to-transparent">
+                <div className="text-[10px] text-gray-400 font-medium mb-0.5">
                   {timeAgo(active.published) || "Recent"}
                 </div>
-                <div className="text-[11.5px] text-[#e6e9ef] font-medium leading-snug line-clamp-2">
+                <div className="text-xs text-white font-semibold leading-snug line-clamp-2">
                   {active.title}
                 </div>
               </div>
             </>
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-[#5b6273] text-xs tracking-[1px] uppercase">
-              {videos === null
-                ? "Loading\u2026"
-                : error
-                ? "Could not load videos."
-                : "No videos to play."}
+            <div className="absolute inset-0 flex items-center justify-center text-gray-500 text-xs">
+              No video available.
             </div>
           )}
         </div>
 
-        <aside
-          aria-label={`${activeSource || "Source"} videos`}
-          className={[
-            "w-[172px] max-[640px]:w-[128px] shrink-0 flex flex-col",
-            "border-l border-[#1a1f2b] bg-[#0f131c]",
-            "overflow-y-auto [scrollbar-color:#2a3245_transparent]",
-            "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent",
-            "[&::-webkit-scrollbar-thumb]:bg-[#232a3a] [&::-webkit-scrollbar-thumb]:rounded-[3px]",
-          ].join(" ")}
-        >
-          {sourceVideos.length === 0 ? (
-            <div className="py-6 px-2.5 text-center text-[#5b6273] text-[10px] leading-snug">
-              {videos === null ? "Loading\u2026" : "No videos in this source."}
-            </div>
-          ) : (
-            sourceVideos.map((v, i) => {
-              const isSelected = i === safeVideoIdx;
-              return (
-                <button
-                  key={v.id || `${v.link}-${i}`}
-                  type="button"
-                  title={v.title}
-                  onClick={() => setActiveVideoIdx(i)}
+        {/* Playlist Sidebar */}
+        <aside className="w-[180px] max-[640px]:w-[130px] shrink-0 flex flex-col border-l border-white/10 bg-gray-950 overflow-y-auto">
+          {sourceVideos.map((v, i) => {
+            const isSelected = i === safeVideoIdx;
+            return (
+              <button
+                key={v.id || `${v.link}-${i}`}
+                type="button"
+                onClick={() => {
+                  soundFx.playClick();
+                  setActiveVideoIdx(i);
+                }}
+                className={[
+                  "w-full text-left p-2 border-b border-white/5 transition-colors cursor-pointer group",
+                  isSelected
+                    ? "bg-gray-800 border-l-2 border-l-red-500"
+                    : "hover:bg-gray-900 border-l-2 border-l-transparent",
+                ].join(" ")}
+              >
+                <div className="relative w-full aspect-video rounded-md overflow-hidden bg-black mb-1.5 border border-white/5">
+                  {v.id && (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
+                      alt=""
+                      className="w-full h-full object-cover block"
+                    />
+                  )}
+                  {isSelected && (
+                    <div className="absolute inset-0 bg-red-500/20 flex items-center justify-center">
+                      <Play className="w-4 h-4 text-red-500 fill-current" />
+                    </div>
+                  )}
+                </div>
+                <div
                   className={[
-                    "w-full text-left p-2 border-b border-[#1a1f2b] last:border-b-0",
-                    "transition-colors duration-150 cursor-pointer",
-                    isSelected
-                      ? "bg-[rgba(239,68,68,0.10)] border-l-2 border-l-[#ef4444]"
-                      : "hover:bg-white/3 border-l-2 border-l-transparent",
+                    "text-[11px] font-medium leading-tight line-clamp-2 mb-0.5",
+                    isSelected ? "text-red-400" : "text-gray-200 group-hover:text-sky-400",
                   ].join(" ")}
                 >
-                  <div className="relative w-full aspect-video rounded overflow-hidden bg-[#161b27] border border-[#1a1f2b] mb-1.5">
-                    {v.id ? (
-                      /* eslint-disable-next-line @next/next/no-img-element */
-                      <img
-                        src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover block"
-                      />
-                    ) : null}
-                    {isSelected ? (
-                      <span className="absolute inset-0 ring-1 ring-[#ef4444] ring-inset pointer-events-none" />
-                    ) : null}
-                  </div>
-                  <div
-                    className={[
-                      "text-[10px] font-medium leading-snug line-clamp-2 mb-0.5",
-                      isSelected ? "text-[#ef4444]" : "text-[#e6e9ef]",
-                    ].join(" ")}
-                  >
-                    {v.title}
-                  </div>
-                  <div className="text-[9px] text-[#5b6273] tracking-[0.3px]">
-                    {timeAgo(v.published)}
-                  </div>
-                </button>
-              );
-            })
-          )}
+                  {v.title}
+                </div>
+                <div className="text-[10px] text-gray-500">
+                  {timeAgo(v.published)}
+                </div>
+              </button>
+            );
+          })}
         </aside>
       </div>
     </section>

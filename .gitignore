@@ -112,10 +112,11 @@ embeddings/
 *.key
 secrets/
 
-report.md
+REPORT.md
 
 # =========================
 # Misc
 # =========================
 *.swp
 *.swo
+

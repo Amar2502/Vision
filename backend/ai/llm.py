@@ -18,13 +18,15 @@ def _build_agent():
         get_latest_news_for_source,
         get_latest_news_for_importance,
         get_latest_news,
+        get_earthquakes,
+        read_article_url,
         wiki,
         arxiv,
         yahoo_finance_news,
     ]
 
     llm = ChatGroq(
-        model="meta-llama/llama-4-scout-17b-16e-instruct",
+        model="qwen/qwen3.8-27b",
         temperature=0,
     )
 

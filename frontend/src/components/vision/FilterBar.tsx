@@ -1,3 +1,8 @@
+"use client";
+
+import { Search, X } from "lucide-react";
+import { soundFx } from "@/lib/vision/sound";
+
 interface FilterBarProps {
   search: string;
   onSearchChange: (value: string) => void;
@@ -13,12 +18,12 @@ interface FilterBarProps {
 }
 
 const IMPORTANCE_OPTIONS = [
-  { value: 0, label: "Any importance" },
+  { value: 0, label: "All Importance Levels" },
   { value: 1, label: "Minor+" },
   { value: 2, label: "Notable+" },
   { value: 3, label: "National+" },
   { value: 4, label: "Major+" },
-  { value: 5, label: "Critical only" },
+  { value: 5, label: "Critical Only" },
 ];
 
 export function FilterBar({
@@ -40,87 +45,115 @@ export function FilterBar({
     minImportance > 0 ||
     categoryFilter !== "";
 
+  const handleClearAll = () => {
+    soundFx.playClick();
+    onSearchChange("");
+    onCountryClear();
+    onMinImportanceChange(0);
+    onCategoryFilterChange("");
+  };
+
   return (
-    <div
-      className="flex flex-wrap items-center gap-2 mb-3.5 py-2.5 px-3 rounded-lg border border-[#1f2533] bg-[#11151f]"
-    >
-      <label className="relative flex-1 min-w-[140px] max-w-[280px]">
-        <span className="sr-only">Search stories</span>
+    <div className="flex flex-wrap items-center gap-3 mb-5 p-3 rounded-xl bg-gray-900/80 border border-white/10">
+      {/* Search Input Box */}
+      <div className="relative flex-1 min-w-[200px] max-w-[340px]">
+        <label className="sr-only">Search stories</label>
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
         <input
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search title or summary…"
-          className="w-full py-1.5 px-2.5 pl-8 rounded-md border border-[#1f2533] bg-[#0f131c] text-[#e6e9ef] text-[12px] placeholder:text-[#5b6273] outline-none focus:border-[#22c55e]/50"
+          placeholder="Search headlines or summaries..."
+          className="w-full py-1.5 px-3 pl-9 rounded-lg bg-gray-950 border border-white/10 text-gray-100 text-xs placeholder:text-gray-500 outline-none focus:border-emerald-500/50 transition-colors"
         />
-        <svg
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#5b6273] pointer-events-none"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M20 20l-3-3" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-      </label>
+        {search && (
+          <button
+            type="button"
+            onClick={() => {
+              soundFx.playClick();
+              onSearchChange("");
+            }}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
 
-      <label className="min-w-[120px]">
-        <span className="sr-only">Filter by category</span>
+      {/* Category Dropdown */}
+      <div className="min-w-[140px]">
+        <label className="sr-only">Filter by category</label>
         <select
           value={categoryFilter}
-          onChange={(e) => onCategoryFilterChange(e.target.value)}
-          className="w-full py-1.5 px-2 rounded-md border border-[#1f2533] bg-[#0f131c] text-[#e6e9ef] text-[12px] outline-none focus:border-[#22c55e]/50 cursor-pointer"
+          onChange={(e) => {
+            soundFx.playClick();
+            onCategoryFilterChange(e.target.value);
+          }}
+          className="w-full py-1.5 px-2.5 rounded-lg bg-gray-950 border border-white/10 text-gray-200 text-xs outline-none focus:border-emerald-500/50 cursor-pointer"
         >
-          <option value="">All categories</option>
+          <option value="">All Categories</option>
           {categories.map((cat) => (
-            <option key={cat} value={cat}>{cat}</option>
+            <option key={cat} value={cat}>
+              {cat}
+            </option>
           ))}
         </select>
-      </label>
+      </div>
 
-      <label className="min-w-[130px]">
-        <span className="sr-only">Minimum importance</span>
+      {/* Importance Dropdown */}
+      <div className="min-w-[150px]">
+        <label className="sr-only">Minimum importance</label>
         <select
           value={minImportance}
-          onChange={(e) => onMinImportanceChange(Number(e.target.value))}
-          className="w-full py-1.5 px-2 rounded-md border border-[#1f2533] bg-[#0f131c] text-[#e6e9ef] text-[12px] outline-none focus:border-[#22c55e]/50 cursor-pointer"
+          onChange={(e) => {
+            soundFx.playClick();
+            onMinImportanceChange(Number(e.target.value));
+          }}
+          className="w-full py-1.5 px-2.5 rounded-lg bg-gray-950 border border-white/10 text-gray-200 text-xs outline-none focus:border-emerald-500/50 cursor-pointer"
         >
           {IMPORTANCE_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
           ))}
         </select>
-      </label>
+      </div>
 
-      {selectedCountry ? (
-        <button
-          type="button"
-          onClick={onCountryClear}
-          className="inline-flex items-center gap-1.5 py-1.5 px-2.5 rounded-md border border-[rgba(34,197,94,0.4)] bg-[rgba(34,197,94,0.1)] text-[#22c55e] text-[11px] font-semibold cursor-pointer hover:bg-[rgba(34,197,94,0.15)]"
-        >
-          <span>{selectedCountry}</span>
-          <span aria-hidden="true">×</span>
-        </button>
-      ) : null}
-
-      {hasFilters ? (
+      {/* Selected Country Badge */}
+      {selectedCountry && (
         <button
           type="button"
           onClick={() => {
-            onSearchChange("");
+            soundFx.playClick();
             onCountryClear();
-            onMinImportanceChange(0);
-            onCategoryFilterChange("");
           }}
-          className="py-1.5 px-2.5 rounded-md border border-[#1f2533] bg-transparent text-[#8a93a6] text-[11px] cursor-pointer hover:text-[#e6e9ef] hover:border-[#2a3245]"
+          className="inline-flex items-center gap-1.5 py-1 px-2.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-xs font-medium cursor-pointer hover:bg-emerald-500/20 transition-colors"
         >
-          Clear filters
+          <span>Country: {selectedCountry}</span>
+          <X className="w-3.5 h-3.5" />
         </button>
-      ) : null}
+      )}
 
-      <span className="text-[11px] text-[#5b6273] ml-auto shrink-0">
-        {resultCount === totalCount
-          ? `${totalCount} stories`
-          : `${resultCount} of ${totalCount} stories`}
+      {/* Clear Filters Button */}
+      {hasFilters && (
+        <button
+          type="button"
+          onClick={handleClearAll}
+          className="py-1 px-2.5 rounded-md text-xs text-gray-400 hover:text-white border border-white/10 bg-gray-950 hover:bg-gray-800 transition-colors cursor-pointer"
+        >
+          Reset Filters
+        </button>
+      )}
+
+      {/* Results Count */}
+      <span className="text-xs text-gray-400 ml-auto shrink-0 font-medium">
+        {resultCount === totalCount ? (
+          <span>{totalCount} Stories</span>
+        ) : (
+          <span>
+            {resultCount} of {totalCount} Stories
+          </span>
+        )}
       </span>
     </div>
   );

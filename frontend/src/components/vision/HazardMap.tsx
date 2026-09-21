@@ -24,14 +24,13 @@ import {
   formatNumber,
 } from "@/lib/vision/helpers";
 import type { EarthquakeEvent, FeedItem } from "@/lib/vision/types";
+import { Globe, Flame, X } from "lucide-react";
 
 // The globe relies on WebGL/`window`, so it must only load on the client.
 const GlobeView = dynamic(() => import("@/components/vision/GlobeView"), {
   ssr: false,
 });
 
-// onto the common names used in public/custom.geo.json. Keys are normalized
-// (see normalizeCountryName), values are the GeoJSON "name" property.
 const COUNTRY_NAME_ALIASES: Record<string, string> = {
   "russian federation": "Russia",
   "korea republic of": "South Korea",
@@ -86,31 +85,30 @@ function lookupCountryFeature(
   return undefined;
 }
 
-// Lightweight HTML tooltip shown on hover by globe.gl (rendered outside the
-// React tree, so styling is inline rather than Tailwind).
 const tipShell =
-  "font-family:Inter,system-ui,sans-serif;background:#161b27;color:#e6e9ef;border:1px solid #1f2533;border-radius:8px;padding:8px 10px;max-width:240px;box-shadow:0 12px 32px rgba(0,0,0,0.55)";
+  "font-family:system-ui,sans-serif;background:#111827;color:#f3f4f6;border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:10px;max-width:260px;box-shadow:0 10px 30px rgba(0,0,0,0.6)";
 
 function newsTooltip(country: string, items: FeedItem[]): string {
   const heads = items
     .slice(0, 3)
     .map(
       (f) =>
-        `<div style="font-size:11px;color:#cbd2e0;line-height:1.35;margin-top:3px">\u2022 ${escapeHtml(
+        `<div style="font-size:11.5px;color:#d1d5db;line-height:1.35;margin-top:4px">\u2022 ${escapeHtml(
           f.title || ""
         )}</div>`
     )
     .join("");
   const more =
     items.length > 3
-      ? `<div style="font-size:10px;color:#5b6273;margin-top:4px">+${
+      ? `<div style="font-size:10px;color:#9ca3af;margin-top:6px">+${
           items.length - 3
-        } more \u00b7 click to open</div>`
-      : `<div style="font-size:10px;color:#5b6273;margin-top:4px">click to open</div>`;
+        } more \u00b7 click to filter</div>`
+      : `<div style="font-size:10px;color:#9ca3af;margin-top:6px">click to filter</div>`;
   return `<div style="${tipShell}">
-    <div style="font-size:12px;font-weight:700;color:#22c55e">${escapeHtml(
+    <div style="font-size:12px;font-weight:700;color:#10b981">${escapeHtml(
       country
-    )} \u00b7 ${items.length} ${items.length === 1 ? "story" : "stories"}</div>
+    )}</div>
+    <div style="font-size:10px;color:#0ea5e9;margin-top:2px;font-weight:600">${items.length} stories</div>
     ${heads}${more}
   </div>`;
 }
@@ -118,14 +116,14 @@ function newsTooltip(country: string, items: FeedItem[]): string {
 function quakeTooltip(eq: EarthquakeEvent, color: string): string {
   return `<div style="${tipShell}">
     <div style="display:flex;align-items:center;gap:6px">
-      <span style="background:${color};color:#0a0d14;font-weight:800;font-size:12px;border-radius:5px;padding:1px 6px">M ${(
+      <span style="background:${color};color:#000;font-weight:800;font-size:11px;border-radius:4px;padding:2px 6px">M ${(
         eq.magnitude ?? 0
       ).toFixed(1)}</span>
-      <span style="font-size:11.5px;font-weight:600">${escapeHtml(
+      <span style="font-size:12px;font-weight:600">${escapeHtml(
         eq.place || "Unknown location"
       )}</span>
     </div>
-    <div style="font-size:10px;color:#5b6273;margin-top:4px">${escapeHtml(
+    <div style="font-size:10px;color:#9ca3af;margin-top:4px">${escapeHtml(
       formatEarthquakeTime(eq.time)
     )}</div>
   </div>`;
@@ -147,6 +145,7 @@ interface HazardMapProps {
   refreshing?: boolean;
   selectedCountry?: string | null;
   onCountrySelect?: (country: string | null) => void;
+  onMinImportanceChange?: (imp: number) => void;
 }
 
 export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
@@ -158,6 +157,7 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
       refreshing = false,
       selectedCountry = null,
       onCountrySelect,
+      onMinImportanceChange,
     },
     ref
   ) {
@@ -168,7 +168,6 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
     >(() => new Map());
     const [selection, setSelection] = useState<Selection>(null);
 
-    // Load country boundaries once for the news choropleth.
     useEffect(() => {
       let cancelled = false;
       fetch("/custom.geo.json")
@@ -214,7 +213,6 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
       [loadEarthquakes]
     );
 
-    // Group geotagged stories by country into choropleth polygons.
     const polygons = useMemo<GlobePolygon[]>(() => {
       if (countryFeatures.size === 0 || !feeds) return [];
 
@@ -242,8 +240,8 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
           ...items.map((item) => item.importance ?? 0)
         );
         const intensity = Math.min(
-          0.72,
-          0.28 + Math.log2(count + 1) * 0.1 + maxImportance * 0.04
+          0.7,
+          0.25 + Math.log2(count + 1) * 0.1 + maxImportance * 0.04
         );
 
         result.push({
@@ -251,7 +249,7 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
           country,
           count,
           altitude: 0.012,
-          capColor: `rgba(22,101,52,${intensity.toFixed(3)})`,
+          capColor: `rgba(16,185,129,${intensity.toFixed(3)})`,
           label: newsTooltip(country, items),
           payload: items,
         });
@@ -259,7 +257,6 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
       return result;
     }, [feeds, countryFeatures]);
 
-    // Earthquakes become glowing points sized/colored by magnitude.
     const points = useMemo<GlobePoint[]>(() => {
       return earthquakes
         .filter((eq) => eq.coordinates && eq.coordinates.length >= 2)
@@ -290,10 +287,13 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
       [onCountrySelect]
     );
 
-    const handlePointClick = useCallback((p: GlobePoint) => {
-      setSelection({ kind: "quake", eq: p.payload as EarthquakeEvent });
-      onCountrySelect?.(null);
-    }, [onCountrySelect]);
+    const handlePointClick = useCallback(
+      (p: GlobePoint) => {
+        setSelection({ kind: "quake", eq: p.payload as EarthquakeEvent });
+        onCountrySelect?.(null);
+      },
+      [onCountrySelect]
+    );
 
     const handleGlobeClick = useCallback(() => {
       setSelection(null);
@@ -309,56 +309,43 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
     const mapPulsing =
       mapLive && (feedsLoading || refreshing || geoLoading);
 
-    let statusText: string;
-    if (hasError) {
-      statusText = "Failed to load live map data.";
-    } else if (feedsLoading) {
-      statusText = `Loading news feeds\u2026 \u00b7 ${quakeCount} ${
-        quakeCount === 1 ? "earthquake" : "earthquakes"
-      } mapped`;
-    } else {
-      const storyLabel = `${storyCount} ${
-        storyCount === 1 ? "story" : "stories"
-      }`;
-      const quakeLabel = `${quakeCount} ${
-        quakeCount === 1 ? "earthquake" : "earthquakes"
-      }`;
-      const note = feedsError
-        ? " \u00b7 news feed unavailable"
-        : quakeError
-        ? " \u00b7 seismic feed unavailable"
-        : "";
-      statusText = `${storyLabel} \u00b7 ${quakeLabel} mapped${note}`;
-    }
-
     return (
-      <section
-        className={[
-          "relative overflow-hidden rounded-[10px] border border-[#1f2533] mb-[18px]",
-          "shadow-[0_8px_24px_rgba(0,0,0,0.35)]",
-          "bg-[#11151f] bg-[linear-gradient(180deg,rgba(34,197,94,0.05),transparent_30%)]",
-          "before:content-[''] before:absolute before:top-0 before:left-0 before:right-0 before:h-0.5 before:opacity-90 before:z-2",
-          "before:bg-[linear-gradient(90deg,transparent,#22c55e_20%,#38bdf8_80%,transparent)]",
-        ].join(" ")}
-      >
-        <div className="flex items-start justify-between gap-3 py-3.5 px-4 pb-3 border-b border-[#1a1f2b]">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-[13px] font-bold tracking-[0.4px] text-[#e6e9ef] m-0 mb-1">
-              Global Live Globe
-            </h2>
-            <p className="text-[#5b6273] text-[11px] leading-[1.4] tracking-[0.3px] m-0">
-              {MAP_SUBTITLE}
-            </p>
+      <section className="vision-card overflow-hidden mb-5">
+        {/* Header Bar */}
+        <div className="flex items-center justify-between gap-3 p-4 border-b border-white/10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Globe className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div>
+              <h2 className="text-sm font-semibold text-white m-0">
+                Global Live Globe
+              </h2>
+              <p className="text-xs text-gray-400 m-0 leading-tight">
+                {MAP_SUBTITLE}
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            {selectedCountry && (
+              <button
+                type="button"
+                onClick={() => onCountrySelect?.(null)}
+                className="text-xs text-gray-300 bg-gray-800 hover:bg-gray-700 px-2.5 py-1 rounded-md border border-white/10 flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <span>Filter: {selectedCountry}</span>
+                <X className="w-3 h-3 text-gray-400" />
+              </button>
+            )}
+
             <LiveBadge active={mapLive} pulsing={mapPulsing} />
-            <span className="text-[10px] font-semibold text-[#8a93a6] py-0.5 px-[7px] rounded-[10px] bg-[#161b27] border border-[#1f2533] min-w-[22px] text-center">
-              {storyCount + quakeCount}
+            <span className="text-xs text-gray-300 font-mono bg-gray-900 border border-white/10 px-2.5 py-0.5 rounded-full">
+              {storyCount + quakeCount} Nodes
             </span>
           </div>
         </div>
 
-        <div className="relative h-[460px] max-[640px]:h-[360px] w-full bg-black overflow-hidden">
+        {/* WebGL Globe Container */}
+        <div className="relative h-[460px] max-[640px]:h-[360px] w-full bg-[#070a11] overflow-hidden">
           <GlobeView
             polygons={polygons}
             points={points}
@@ -368,30 +355,14 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
             selectedCountry={selectedCountry}
           />
 
-          <div
-            aria-hidden={!geoLoading}
-            className={[
-              "absolute inset-0 flex flex-col items-center justify-center gap-3.5 z-50",
-              "bg-[rgba(10,13,20,0.72)] backdrop-blur-[2px]",
-              "transition-opacity duration-250",
-              geoLoading
-                ? "opacity-100 pointer-events-auto"
-                : "opacity-0 pointer-events-none",
-            ].join(" ")}
-          >
-            <div
-              role="status"
-              aria-live="polite"
-              className="relative w-[52px] h-[52px] text-[#22c55e]"
-            >
-              <div className="absolute inset-0 border-2 border-transparent rounded-full border-t-current animate-[spin_1.1s_linear_infinite]" />
-              <div className="absolute inset-[7px] border-2 border-transparent rounded-full border-r-current opacity-70 animate-[spin_1.6s_linear_infinite_reverse]" />
-              <div className="absolute inset-[14px] border-2 border-transparent rounded-full border-b-current opacity-40 animate-[spin_2.1s_linear_infinite]" />
+          {geoLoading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 z-50 bg-gray-950/80 backdrop-blur-sm">
+              <div className="w-8 h-8 border-2 border-transparent border-t-emerald-400 rounded-full animate-spin" />
+              <div className="text-xs font-medium text-gray-300">
+                Loading 3D Globe Data...
+              </div>
             </div>
-            <div className="text-[11px] font-bold tracking-[2px] uppercase text-[#8a93a6]">
-              Spinning up the globe
-            </div>
-          </div>
+          )}
 
           {selection ? (
             <DetailPanel
@@ -403,16 +374,17 @@ export const HazardMap = forwardRef<HazardMapHandle, HazardMapProps>(
           <MapLegend />
         </div>
 
-        <div
-          className={[
-            "flex items-center gap-2 py-2.5 px-4 text-[11px] tracking-[0.3px] border-t border-[#1a1f2b]",
-            "before:content-[''] before:w-1.5 before:h-1.5 before:rounded-full before:shadow-[0_0_4px_currentColor]",
-            hasError
-              ? "text-[#ef4444] before:bg-[#ef4444]"
-              : "text-[#8a93a6] before:bg-[#22c55e]",
-          ].join(" ")}
-        >
-          {statusText}
+        {/* Footer Status */}
+        <div className="flex items-center justify-between p-3 px-4 text-xs text-gray-400 border-t border-white/10 bg-gray-900/50">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span>
+              Mapped {storyCount} country stories & {quakeCount} seismic events
+            </span>
+          </div>
+          <span className="text-[11px] text-gray-500 hidden sm:inline">
+            USGS 24h Feed Stream
+          </span>
         </div>
       </section>
     );
@@ -427,37 +399,30 @@ function DetailPanel({
   onClose: () => void;
 }) {
   const panelCls =
-    "absolute top-3 right-3 z-50 w-[300px] max-[640px]:w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-lg border border-[#1f2533] bg-[rgba(15,19,28,0.95)] backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.6)]";
+    "absolute top-3 right-3 z-50 w-[300px] max-[640px]:w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] overflow-y-auto rounded-lg border border-white/10 bg-gray-900/95 backdrop-blur-md shadow-2xl";
 
   if (selection.kind === "quake") {
     const eq = selection.eq;
     const mag = eq.magnitude ?? 0;
     const color = earthquakeColor(mag);
-    const depth =
-      eq.coordinates?.[2] != null
-        ? `${Number(eq.coordinates[2]).toFixed(1)} km`
-        : "\u2014";
-    const felt = eq.felt != null ? formatNumber(eq.felt) : "\u2014";
-    const cdi = eq.cdi != null ? String(eq.cdi) : "\u2014";
 
     return (
       <div className={panelCls}>
         <PanelHeader onClose={onClose}>
           <span
-            className="inline-flex items-center justify-center min-w-[42px] py-1 px-2 rounded-md text-[13px] font-extrabold text-[#0a0d14]"
+            className="inline-flex items-center justify-center px-2 py-0.5 rounded text-xs font-bold text-gray-950"
             style={{ background: color }}
           >
             M {mag.toFixed(1)}
           </span>
-          <span className="text-[12.5px] font-semibold text-[#e6e9ef] leading-[1.35] flex-1 min-w-0">
-            {eq.place || "Unknown location"}
+          <span className="text-xs font-semibold text-white leading-snug flex-1 truncate">
+            {eq.place || "Seismic Event"}
           </span>
         </PanelHeader>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-[5px] text-[11.5px] m-0 p-3 px-3.5">
-          <PanelRow label="Depth" value={depth} />
-          <PanelRow label="Felt" value={felt} />
-          <PanelRow label="CDI" value={cdi} />
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs m-0 p-3">
+          <PanelRow label="Magnitude" value={`M ${mag.toFixed(1)}`} />
           <PanelRow label="Time" value={formatEarthquakeTime(eq.time)} />
+          <PanelRow label="Coordinates" value={`${eq.coordinates?.[1]?.toFixed(2)}, ${eq.coordinates?.[0]?.toFixed(2)}`} />
         </dl>
       </div>
     );
@@ -467,42 +432,31 @@ function DetailPanel({
   return (
     <div className={panelCls}>
       <PanelHeader onClose={onClose}>
-        <span className="inline-flex items-center justify-center min-w-[34px] py-1 px-2 rounded-md text-[12px] font-extrabold text-[#0a0d14] bg-[linear-gradient(135deg,#4ade80,#22c55e)]">
+        <span className="px-2 py-0.5 rounded text-xs font-bold text-gray-950 bg-emerald-400">
           {items.length}
         </span>
-        <span className="text-[12.5px] font-semibold text-[#e6e9ef] leading-[1.35] flex-1 min-w-0">
+        <span className="text-xs font-semibold text-white leading-snug flex-1 truncate">
           {country}
         </span>
       </PanelHeader>
-      <div className="p-2 px-3.5 pb-3">
-        {items.slice(0, 12).map((f, i) => (
+      <div className="p-2 space-y-1.5">
+        {items.slice(0, 10).map((f, i) => (
           <a
             key={`${f.link}-${i}`}
             href={f.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="block py-1.5 border-b border-[#1a1f2b] last:border-b-0 no-underline transition-colors hover:text-[#22c55e]"
+            className="block p-2 rounded-md hover:bg-gray-800/60 no-underline transition-colors group"
           >
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="text-[9px] font-bold tracking-[0.6px] uppercase text-[#8a93a6]">
-                {f.source || ""}
-              </span>
-              {f.category ? (
-                <span className="text-[9px] text-[#5b6273] tracking-[0.4px]">
-                  {"\u00b7"} {f.category}
-                </span>
-              ) : null}
+            <div className="flex items-center gap-1.5 mb-1 text-[10px] text-gray-400">
+              <span className="text-emerald-400 font-semibold">{f.source}</span>
+              <span>• {f.category}</span>
             </div>
-            <div className="text-[11.5px] font-medium leading-snug text-[#e6e9ef]">
-              {f.title || ""}
+            <div className="text-xs font-medium text-gray-200 group-hover:text-emerald-400 leading-snug line-clamp-2">
+              {f.title}
             </div>
           </a>
         ))}
-        {items.length > 12 ? (
-          <div className="pt-1.5 text-[10px] text-[#5b6273] tracking-[0.4px]">
-            +{items.length - 12} more
-          </div>
-        ) : null}
       </div>
     </div>
   );
@@ -516,15 +470,15 @@ function PanelHeader({
   onClose: () => void;
 }) {
   return (
-    <div className="flex items-center gap-2.5 p-3 px-3.5 border-b border-[#1a1f2b] sticky top-0 bg-[rgba(15,19,28,0.95)]">
+    <div className="flex items-center gap-2 p-3 border-b border-white/10 bg-gray-950 sticky top-0">
       {children}
       <button
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="shrink-0 text-[#5b6273] hover:text-[#e6e9ef] text-[16px] leading-none cursor-pointer"
+        className="shrink-0 text-gray-400 hover:text-white text-base leading-none cursor-pointer"
       >
-        {"\u00d7"}
+        <X className="w-4 h-4" />
       </button>
     </div>
   );
@@ -533,10 +487,10 @@ function PanelHeader({
 function PanelRow({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <dt className="text-[#5b6273] font-semibold uppercase text-[10px] tracking-[0.8px] self-center">
+      <dt className="text-gray-400 font-medium text-xs self-center">
         {label}
       </dt>
-      <dd className="text-[#e6e9ef] m-0">{value}</dd>
+      <dd className="text-gray-200 m-0 text-xs">{value}</dd>
     </>
   );
 }

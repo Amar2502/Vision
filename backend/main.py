@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 import asyncio
 from typing import List
@@ -19,7 +20,15 @@ from ai.chat import chat
 
 app = FastAPI()
 
-llm = ChatGroq(model="qwen/qwen3.6-27b")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+llm = ChatGroq(model="qwen/qwen3.8-27b")
 
 @app.get("/")
 def home():

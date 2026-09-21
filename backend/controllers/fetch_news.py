@@ -9,7 +9,7 @@ import httpx
 
 from ingestion_source.news import NEWS_URLS
 from models import feed
-from utils.country_list import country_list
+from utils.country_list import country_list, extract_countries_fast
 from utils.get_countries import get_countries
 from utils.get_importance import get_importance
 from database.queries import (
@@ -79,26 +79,28 @@ async def fetch_single_news(
 
         summary = entry.get("summary", "")
 
-        countries = []
+        # Fast, case-insensitive whole-word country and demonym extraction
+        countries = extract_countries_fast(f"{title} {summary}")
+        importance = get_importance(title, summary)
 
-        for country in country_list:
-            if (
-                country in title.lower()
-                or country in summary.lower()
-            ):
-                countries.append(country)
-
-        if countries:
-            importance = get_importance(title, summary)
-        else:
-            result = await get_countries(
-                title,
-                summary,
-                llm,
-            )
-
-            countries = result.countries
-            importance = result.importance
+        # If no country detected by dictionary, optionally attempt quick Ollama fallback
+        if not countries:
+            try:
+                result = await asyncio.wait_for(
+                    get_countries(
+                        title,
+                        summary,
+                        llm,
+                    ),
+                    timeout=2.0
+                )
+                if result and getattr(result, "countries", None):
+                    countries = result.countries
+                if result and getattr(result, "importance", None):
+                    importance = max(importance, result.importance)
+            except Exception:
+                # Silently fallback to heuristic importance without stalling the feed
+                pass
 
         article = feed(
             source=source,

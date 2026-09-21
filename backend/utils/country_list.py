@@ -203,3 +203,92 @@ country_list = [
     "Zambia",
     "Zimbabwe"
 ]
+
+import re
+
+DEMONYMS: dict[str, str] = {
+    "us": "United States",
+    "usa": "United States",
+    "u.s.": "United States",
+    "u.s.a.": "United States",
+    "american": "United States",
+    "americans": "United States",
+    "uk": "United Kingdom",
+    "u.k.": "United Kingdom",
+    "british": "United Kingdom",
+    "britain": "United Kingdom",
+    "indian": "India",
+    "indians": "India",
+    "russian": "Russia",
+    "russians": "Russia",
+    "kremlin": "Russia",
+    "chinese": "China",
+    "beijing": "China",
+    "ukrainian": "Ukraine",
+    "ukrainians": "Ukraine",
+    "kyiv": "Ukraine",
+    "iranian": "Iran",
+    "iranians": "Iran",
+    "tehran": "Iran",
+    "israeli": "Israel",
+    "israelis": "Israel",
+    "tel aviv": "Israel",
+    "gaza": "Palestine State",
+    "palestinian": "Palestine State",
+    "palestinians": "Palestine State",
+    "canadian": "Canada",
+    "canadians": "Canada",
+    "ottawa": "Canada",
+    "australian": "Australia",
+    "australians": "Australia",
+    "german": "Germany",
+    "germans": "Germany",
+    "berlin": "Germany",
+    "french": "France",
+    "paris": "France",
+    "japanese": "Japan",
+    "tokyo": "Japan",
+    "korean": "South Korea",
+    "seoul": "South Korea",
+    "pyongyang": "North Korea",
+    "pakistani": "Pakistan",
+    "pakistanis": "Pakistan",
+    "turkish": "Turkey",
+    "ankara": "Turkey",
+    "taiwanese": "Taiwan",
+    "taipei": "Taiwan",
+    "nepalese": "Nepal",
+    "bangladeshi": "Bangladesh",
+    "dhaka": "Bangladesh",
+    "senegalese": "Senegal",
+    "irish": "Ireland",
+    "dublin": "Ireland",
+    "brazilian": "Brazil",
+    "brazilians": "Brazil",
+    "saudi": "Saudi Arabia",
+    "riyadh": "Saudi Arabia",
+    "mexican": "Mexico",
+    "mexicans": "Mexico",
+    "italian": "Italy",
+    "spanish": "Spain",
+    "madrid": "Spain",
+}
+
+# Pre-compile word boundary patterns for maximum extraction speed
+_COMPILED_PATTERNS = [
+    (c, re.compile(rf"\b{re.escape(c)}\b", re.IGNORECASE))
+    for c in country_list
+] + [
+    (target, re.compile(rf"\b{re.escape(dem)}\b", re.IGNORECASE))
+    for dem, target in DEMONYMS.items()
+]
+
+def extract_countries_fast(text: str) -> list[str]:
+    """Fast, case-insensitive whole-word country and demonym extraction."""
+    if not text:
+        return []
+    found: set[str] = set()
+    for country, pattern in _COMPILED_PATTERNS:
+        if pattern.search(text):
+            found.add(country)
+    return list(found)

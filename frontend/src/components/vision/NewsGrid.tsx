@@ -15,6 +15,7 @@ interface NewsGridProps {
   videosError: boolean;
   videosLive: boolean;
   videosPulsing: boolean;
+  onAskAgent?: (item: FeedItem) => void;
 }
 
 export function NewsGrid({
@@ -28,6 +29,7 @@ export function NewsGrid({
   videosError,
   videosLive,
   videosPulsing,
+  onAskAgent,
 }: NewsGridProps) {
   const grouped = useMemo(() => {
     if (!feeds) return null;
@@ -54,7 +56,7 @@ export function NewsGrid({
   }, [grouped]);
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-3.5">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(310px,1fr))] gap-4">
       <VideosFrame
         videos={videos}
         error={videosError}
@@ -62,22 +64,20 @@ export function NewsGrid({
         pulsing={videosPulsing}
       />
 
-      {feedsLoading ? (
-        <div className="col-span-full text-center text-[#8a93a6] py-[60px] text-sm">
-          {"Loading feeds\u2026"}
-          <div className="text-[11px] text-[#5b6273] mt-2">
-            Stories stream in as each source finishes processing.
-          </div>
+      {feedsLoading && (!feeds || feeds.length === 0) ? (
+        <div className="col-span-full vision-card py-16 text-center text-gray-400 text-xs">
+          <div className="w-7 h-7 border-2 border-transparent border-t-emerald-400 rounded-full animate-spin mx-auto mb-3" />
+          <span>Syncing news feeds...</span>
         </div>
       ) : feedsError && feeds === null ? (
-        <div className="col-span-full text-center text-[#8a93a6] py-[60px] text-sm">
-          Failed to load feeds.
+        <div className="col-span-full vision-card py-16 text-center text-red-400 text-xs">
+          Failed to load news feeds.
         </div>
       ) : categories.length === 0 ? (
-        <div className="col-span-full text-center text-[#8a93a6] py-[60px] text-sm">
+        <div className="col-span-full vision-card py-16 text-center text-gray-400 text-xs">
           {feeds && feeds.length === 0
-            ? "No feeds available."
-            : "No stories match the current filters."}
+            ? "No news stories available."
+            : "No stories match the selected filters."}
         </div>
       ) : grouped ? (
         categories.map((cat) => (
@@ -88,6 +88,7 @@ export function NewsGrid({
             live={feedsLive}
             pulsing={feedsPulsing}
             selectedCountry={selectedCountry}
+            onAskAgent={onAskAgent}
           />
         ))
       ) : null}

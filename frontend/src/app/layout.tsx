@@ -1,17 +1,10 @@
 import type { Metadata } from "next";
-import { Nunito_Sans } from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
-
-const nunitoSans = Nunito_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
 
 export const metadata: Metadata = {
-  title: "VISION — Live News Intelligence",
+  title: "VISION — Live Intelligence Workspace",
   description:
-    "Real-time global news, earthquakes, and video intelligence dashboard.",
+    "Real-time global news, earthquakes, and AI intelligence dashboard.",
 };
 
 export default function RootLayout({
@@ -20,8 +13,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={cn("h-full antialiased", nunitoSans.variable)}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="en" className="h-full antialiased dark">
+      <body className="min-h-full flex flex-col font-sans bg-slate-950 text-slate-100">
+        {children}
+      </body>
     </html>
   );
 }
