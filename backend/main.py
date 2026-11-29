@@ -132,12 +132,13 @@ async def chat_api(request: Request):
     data = await request.json()
 
     input_query = data.get("input_query", "")
+    thread_id = data.get("thread_id")
 
     if not input_query:
         return {"error": "No input query provided"}
 
     return StreamingResponse(
-        chat(input_query),
+        chat(input_query, thread_id=thread_id),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

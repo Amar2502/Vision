@@ -31,6 +31,15 @@ export type VisionTab = "news" | "chat";
 
 export type WorkspaceView = "split" | "feed" | "globe" | "videos";
 
+export interface TraceMetrics {
+  ttft_ms: number;
+  total_ms: number;
+  tools_used: number;
+  input_tokens?: number;
+  output_tokens?: number;
+  thread_id?: string;
+}
+
 export type ChatStreamEvent =
   | { event: "on_tool_start"; name: string }
   | { event: "on_tool_end"; name: string; output: unknown }
@@ -39,6 +48,7 @@ export type ChatStreamEvent =
       data: { chunk: { content: string } };
     }
   | { event: "on_chat_model_end" }
+  | ({ event: "trace" } & TraceMetrics)
   | { event: "error"; message: string };
 
 export interface ToolCallEntry {
@@ -55,5 +65,6 @@ export interface ChatMessage {
   content: string;
   toolCalls?: ToolCallEntry[];
   streamingStarted?: boolean;
+  trace?: TraceMetrics;
   error?: boolean;
 }

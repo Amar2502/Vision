@@ -156,12 +156,16 @@ function parseSseBlock(block: string): ChatStreamEvent | null {
 export async function streamChat(
   inputQuery: string,
   onEvent: (event: ChatStreamEvent) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  threadId?: string
 ): Promise<void> {
   const res = await fetch(CHAT_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ input_query: inputQuery }),
+    body: JSON.stringify({
+      input_query: inputQuery,
+      ...(threadId ? { thread_id: threadId } : {}),
+    }),
     signal,
   });
 

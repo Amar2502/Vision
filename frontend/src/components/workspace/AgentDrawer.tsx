@@ -35,6 +35,8 @@ const TOOL_LABELS: Record<string, string> = {
   get_latest_news_for_source: "Scanning Outlet Telemetry",
   get_latest_news_for_importance: "Scanning Priority Threats",
   get_latest_news: "Querying Local Intelligence Database",
+  get_earthquakes: "Checking Seismic Hazards",
+  read_article_url: "Extracting Article Content",
   WikipediaQueryRun: "Querying Wikipedia Knowledge Base",
   ArxivQueryRun: "Scanning arXiv Research Papers",
   YahooFinanceNewsTool: "Querying Financial Telemetry",
@@ -74,6 +76,7 @@ export function AgentDrawer({
   const [isListening, setIsListening] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [maximized, setMaximized] = useState(false);
+  const [threadId, setThreadId] = useState<string>(() => createId());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -186,8 +189,23 @@ export function AgentDrawer({
                 error: true,
               }));
             }
+
+            if (event.event === "trace") {
+              updateAssistant((message) => ({
+                ...message,
+                trace: {
+                  ttft_ms: event.ttft_ms,
+                  total_ms: event.total_ms,
+                  tools_used: event.tools_used,
+                  input_tokens: event.input_tokens,
+                  output_tokens: event.output_tokens,
+                  thread_id: event.thread_id,
+                },
+              }));
+            }
           },
-          controller.signal
+          controller.signal,
+          threadId
         );
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -206,7 +224,7 @@ export function AgentDrawer({
         assistantIdRef.current = null;
       }
     },
-    [streaming, updateAssistant]
+    [streaming, threadId, updateAssistant]
   );
 
   useEffect(() => {
@@ -331,7 +349,10 @@ export function AgentDrawer({
           {messages.length > 0 && (
             <button
               type="button"
-              onClick={() => setMessages([])}
+              onClick={() => {
+                setMessages([]);
+                setThreadId(createId());
+              }}
               title="Clear Conversation History"
               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer"
             >
@@ -458,6 +479,26 @@ export function AgentDrawer({
                     ) : (
                       <ChatMarkdown content={message.content} />
                     )
+                  )}
+
+                  {message.role === "assistant" && message.trace && (
+                    <div className="mt-3 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
+                      <span>TTFT {(message.trace.ttft_ms / 1000).toFixed(2)}s</span>
+                      <span>Total {(message.trace.total_ms / 1000).toFixed(2)}s</span>
+                      <span>
+                        {message.trace.tools_used}{" "}
+                        {message.trace.tools_used === 1 ? "tool" : "tools"}
+                      </span>
+                      {(message.trace.input_tokens ?? 0) +
+                        (message.trace.output_tokens ?? 0) >
+                        0 && (
+                        <span>
+                          {(message.trace.input_tokens ?? 0) +
+                            (message.trace.output_tokens ?? 0)}{" "}
+                          tok
+                        </span>
+                      )}
+                    </div>
                   )}
 
                   {message.role === "user" && message.content}
