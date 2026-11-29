@@ -1,7 +1,6 @@
 from langchain_core.tools import tool
 from datetime import date, datetime, timezone, timedelta
 from exa_py import Exa # type: ignore
-from dotenv import load_dotenv
 import json
 import os
 import httpx
@@ -14,11 +13,11 @@ from langchain_community.tools import ArxivQueryRun
 from langchain_community.utilities import ArxivAPIWrapper
 from langchain_community.tools import YahooFinanceNewsTool
 
+from .config import MAX_RETRIEVAL_RESULTS
 
-load_dotenv()
 
 EXA_API_KEY = os.getenv("EXA_AI_API_KEY")
-MAX_NEWS_RESULTS = 7
+MAX_NEWS_RESULTS = MAX_RETRIEVAL_RESULTS
 
 wiki = WikipediaQueryRun(api_wrapper=WikipediaAPIWrapper())
 

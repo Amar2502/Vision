@@ -1,16 +1,16 @@
 import asyncio
 import json
+import os
 from datetime import date, datetime, timedelta
-
-from langchain_ollama import ChatOllama # type: ignore
 
 import feedparser  # type: ignore
 import httpx
 
+from ai.config import INGESTION_BATCH_SIZE, get_chat_llm
 from ingestion_source.news import NEWS_URLS
 from models import feed
-from utils.country_list import country_list, extract_countries_fast
-from utils.get_countries import get_countries
+from utils.country_list import extract_countries_fast
+from utils.get_countries import get_countries_batch
 from utils.get_importance import get_importance
 from database.queries import (
     get_links,
@@ -25,13 +25,15 @@ async def fetch_single_news(
     seen_links,
     llm,
     lock: asyncio.Lock,
+    llm_semaphore: asyncio.Semaphore,
 ):
     print(f"Fetching feeds for {news_urls['category']}")
 
     source = news_urls["source"]
     url = news_urls["url"]
 
-    new_feeds = []
+    new_feeds: list[feed] = []
+    unresolved: list[dict] = []
 
     try:
         response = await client.get(url, timeout=20)
@@ -79,29 +81,11 @@ async def fetch_single_news(
 
         summary = entry.get("summary", "")
 
-        # Fast, case-insensitive whole-word country and demonym extraction
+        # Fast offline country/capital/city/demonym extraction
         countries = extract_countries_fast(f"{title} {summary}")
         importance = get_importance(title, summary)
 
-        # If no country detected by dictionary, optionally attempt quick Ollama fallback
-        if not countries:
-            try:
-                result = await asyncio.wait_for(
-                    get_countries(
-                        title,
-                        summary,
-                        llm,
-                    ),
-                    timeout=2.0
-                )
-                if result and getattr(result, "countries", None):
-                    countries = result.countries
-                if result and getattr(result, "importance", None):
-                    importance = max(importance, result.importance)
-            except Exception:
-                # Silently fallback to heuristic importance without stalling the feed
-                pass
-
+        article_idx = len(new_feeds)
         article = feed(
             source=source,
             title=title,
@@ -114,8 +98,39 @@ async def fetch_single_news(
             country=countries,
             importance=importance,
         )
-
         new_feeds.append(article)
+
+        if not countries:
+            unresolved.append(
+                {
+                    "idx": article_idx,
+                    "title": title,
+                    "summary": summary,
+                }
+            )
+
+    # Batch remaining unresolved articles into serialized Groq requests (same model)
+    if unresolved and llm is not None:
+        for start in range(0, len(unresolved), INGESTION_BATCH_SIZE):
+            batch = unresolved[start : start + INGESTION_BATCH_SIZE]
+            try:
+                async with llm_semaphore:
+                    batch_results = await asyncio.wait_for(
+                        get_countries_batch(batch, llm),
+                        timeout=15.0,
+                    )
+                for idx, enriched in batch_results.items():
+                    if 0 <= idx < len(new_feeds):
+                        if enriched.countries:
+                            new_feeds[idx].country = enriched.countries
+                        if enriched.importance:
+                            new_feeds[idx].importance = max(
+                                new_feeds[idx].importance,
+                                enriched.importance,
+                            )
+            except Exception:
+                # Silently fall back to heuristic importance without stalling the feed
+                pass
 
     # Serialize DB writes
     if new_feeds:
@@ -126,6 +141,15 @@ async def fetch_single_news(
         "source": source,
         "feeds": new_feeds,
     }
+
+
+def _create_ingestion_llm():
+    if not os.getenv("GROQ_API_KEY"):
+        return None
+    try:
+        return get_chat_llm(temperature=0.0, timeout=15.0)
+    except Exception:
+        return None
 
 
 async def fetch_news():
@@ -165,9 +189,10 @@ async def fetch_news():
 
     seen_titles = set()
 
-    llm = ChatOllama(model="phi3")
+    llm = _create_ingestion_llm()
 
     lock = asyncio.Lock()
+    llm_semaphore = asyncio.Semaphore(1)
 
     headers = {
         "User-Agent": (
@@ -183,13 +208,14 @@ async def fetch_news():
 
         tasks = [
             asyncio.create_task(
-                fetch_single_news(  
+                fetch_single_news(
                     news_url,
                     client,
                     seen_titles,
                     seen_links,
                     llm,
                     lock,
+                    llm_semaphore,
                 )
             )
             for news_url in NEWS_URLS

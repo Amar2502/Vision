@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -6,19 +7,26 @@ from typing import List
 from youtube_transcript_api import YouTubeTranscriptApi # type: ignore
 
 import trafilatura # type: ignore
-from langchain_groq import ChatGroq # type: ignore
 from langchain_core.messages import SystemMessage, HumanMessage
 
 from controllers.fetch_news import fetch_news    
 from controllers.fetch_videos import fetch_videos
 from controllers.fetch_earthquake import fetch_earthquake
+from database.init_db import init_db
 
 from models import video
 
 from ai.chat import chat
+from ai.config import get_chat_llm
 
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -28,7 +36,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-llm = ChatGroq(model="qwen/qwen3.8-27b")
+llm = get_chat_llm()
 
 @app.get("/")
 def home():

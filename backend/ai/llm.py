@@ -1,10 +1,7 @@
-from dotenv import load_dotenv
-
 from langchain.agents import create_agent
-from langchain_groq import ChatGroq # type: ignore
-from .tools import *
 
-load_dotenv()
+from .config import get_chat_llm
+from .tools import *
 
 _agent = None
 
@@ -25,10 +22,7 @@ def _build_agent():
         yahoo_finance_news,
     ]
 
-    llm = ChatGroq(
-        model="qwen/qwen3.8-27b",
-        temperature=0,
-    )
+    llm = get_chat_llm(temperature=0.0)
 
     return create_agent(
         model=llm,

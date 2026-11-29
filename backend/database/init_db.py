@@ -1,14 +1,20 @@
-from database import get_connection
+from pathlib import Path
 
-conn = get_connection()
+from database.database import get_connection
 
-with open("database/schema.sql", "r") as file:
-    conn.executescript(file.read())
 
-conn.execute("PRAGMA journal_mode=WAL;")
-conn.execute("PRAGMA synchronous=NORMAL;")
+def init_db() -> None:
+    """Create database tables and indexes if they do not exist."""
+    schema_path = Path(__file__).with_name("schema.sql")
+    conn = get_connection()
+    try:
+        with schema_path.open("r", encoding="utf-8") as file:
+            conn.executescript(file.read())
+        conn.commit()
+    finally:
+        conn.close()
 
-conn.commit()
-conn.close()
 
-print("Database initialized with WAL mode and NORMAL synchronous.")
+if __name__ == "__main__":
+    init_db()
+    print("Database initialized with WAL mode and NORMAL synchronous.")

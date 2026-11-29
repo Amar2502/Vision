@@ -112,7 +112,7 @@ embeddings/
 *.key
 secrets/
 
-REPORT.md
+PLAN.md
 
 # =========================
 # Misc

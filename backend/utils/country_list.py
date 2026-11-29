@@ -204,6 +204,7 @@ country_list = [
     "Zimbabwe"
 ]
 
+import html
 import re
 
 DEMONYMS: dict[str, str] = {
@@ -213,82 +214,366 @@ DEMONYMS: dict[str, str] = {
     "u.s.a.": "United States",
     "american": "United States",
     "americans": "United States",
+    "washington": "United States",
+    "white house": "United States",
+    "pentagon": "United States",
+    "capitol hill": "United States",
+    "wall street": "United States",
+    "silicon valley": "United States",
+    "new york": "United States",
+    "los angeles": "United States",
+    "chicago": "United States",
+    "san francisco": "United States",
+    "boston": "United States",
     "uk": "United Kingdom",
     "u.k.": "United Kingdom",
     "british": "United Kingdom",
     "britain": "United Kingdom",
+    "scottish": "United Kingdom",
+    "welsh": "United Kingdom",
+    "london": "United Kingdom",
+    "downing street": "United Kingdom",
+    "westminster": "United Kingdom",
     "indian": "India",
     "indians": "India",
+    "new delhi": "India",
+    "delhi": "India",
+    "mumbai": "India",
+    "bengaluru": "India",
+    "bangalore": "India",
+    "chennai": "India",
+    "kolkata": "India",
+    "hyderabad": "India",
     "russian": "Russia",
     "russians": "Russia",
     "kremlin": "Russia",
+    "moscow": "Russia",
     "chinese": "China",
     "beijing": "China",
+    "shanghai": "China",
+    "hong kong": "China",
+    "shenzhen": "China",
     "ukrainian": "Ukraine",
     "ukrainians": "Ukraine",
     "kyiv": "Ukraine",
+    "kharkiv": "Ukraine",
+    "odesa": "Ukraine",
+    "odessa": "Ukraine",
     "iranian": "Iran",
     "iranians": "Iran",
     "tehran": "Iran",
     "israeli": "Israel",
     "israelis": "Israel",
     "tel aviv": "Israel",
+    "jerusalem": "Israel",
     "gaza": "Palestine State",
+    "west bank": "Palestine State",
+    "rafah": "Palestine State",
+    "ramallah": "Palestine State",
     "palestinian": "Palestine State",
     "palestinians": "Palestine State",
     "canadian": "Canada",
     "canadians": "Canada",
     "ottawa": "Canada",
+    "toronto": "Canada",
+    "vancouver": "Canada",
+    "montreal": "Canada",
     "australian": "Australia",
     "australians": "Australia",
+    "canberra": "Australia",
+    "sydney": "Australia",
+    "melbourne": "Australia",
     "german": "Germany",
     "germans": "Germany",
     "berlin": "Germany",
+    "munich": "Germany",
+    "frankfurt": "Germany",
     "french": "France",
     "paris": "France",
     "japanese": "Japan",
     "tokyo": "Japan",
+    "osaka": "Japan",
     "korean": "South Korea",
+    "south korean": "South Korea",
     "seoul": "South Korea",
+    "north korean": "North Korea",
     "pyongyang": "North Korea",
     "pakistani": "Pakistan",
     "pakistanis": "Pakistan",
+    "islamabad": "Pakistan",
+    "karachi": "Pakistan",
+    "lahore": "Pakistan",
     "turkish": "Turkey",
+    "türkiye": "Turkey",
+    "turkiye": "Turkey",
     "ankara": "Turkey",
+    "istanbul": "Turkey",
     "taiwanese": "Taiwan",
+    "taiwan": "Taiwan",
     "taipei": "Taiwan",
     "nepalese": "Nepal",
+    "kathmandu": "Nepal",
     "bangladeshi": "Bangladesh",
     "dhaka": "Bangladesh",
+    "sri lankan": "Sri Lanka",
+    "colombo": "Sri Lanka",
     "senegalese": "Senegal",
     "irish": "Ireland",
     "dublin": "Ireland",
     "brazilian": "Brazil",
     "brazilians": "Brazil",
+    "brasilia": "Brazil",
+    "sao paulo": "Brazil",
+    "rio de janeiro": "Brazil",
     "saudi": "Saudi Arabia",
     "riyadh": "Saudi Arabia",
+    "jeddah": "Saudi Arabia",
     "mexican": "Mexico",
     "mexicans": "Mexico",
+    "mexico city": "Mexico",
     "italian": "Italy",
+    "rome": "Italy",
+    "milan": "Italy",
     "spanish": "Spain",
     "madrid": "Spain",
+    "barcelona": "Spain",
+    "syrian": "Syria",
+    "damascus": "Syria",
+    "iraqi": "Iraq",
+    "baghdad": "Iraq",
+    "lebanese": "Lebanon",
+    "beirut": "Lebanon",
+    "yemeni": "Yemen",
+    "sanaa": "Yemen",
+    "egyptian": "Egypt",
+    "cairo": "Egypt",
+    "jordanian": "Jordan",
+    "amman": "Jordan",
+    "emirati": "United Arab Emirates",
+    "dubai": "United Arab Emirates",
+    "abu dhabi": "United Arab Emirates",
+    "qatari": "Qatar",
+    "doha": "Qatar",
+    "kuwaiti": "Kuwait",
+    "afghan": "Afghanistan",
+    "kabul": "Afghanistan",
+    "polish": "Poland",
+    "warsaw": "Poland",
+    "dutch": "Netherlands",
+    "amsterdam": "Netherlands",
+    "the hague": "Netherlands",
+    "belgian": "Belgium",
+    "brussels": "Belgium",
+    "swiss": "Switzerland",
+    "zurich": "Switzerland",
+    "geneva": "Switzerland",
+    "swedish": "Sweden",
+    "stockholm": "Sweden",
+    "norwegian": "Norway",
+    "oslo": "Norway",
+    "danish": "Denmark",
+    "copenhagen": "Denmark",
+    "finnish": "Finland",
+    "helsinki": "Finland",
+    "greek": "Greece",
+    "athens": "Greece",
+    "portuguese": "Portugal",
+    "lisbon": "Portugal",
+    "austrian": "Austria",
+    "vienna": "Austria",
+    "hungarian": "Hungary",
+    "budapest": "Hungary",
+    "romanian": "Romania",
+    "bucharest": "Romania",
+    "thai": "Thailand",
+    "bangkok": "Thailand",
+    "vietnamese": "Vietnam",
+    "hanoi": "Vietnam",
+    "ho chi minh city": "Vietnam",
+    "indonesian": "Indonesia",
+    "jakarta": "Indonesia",
+    "filipino": "Philippines",
+    "manila": "Philippines",
+    "malaysian": "Malaysia",
+    "kuala lumpur": "Malaysia",
+    "singaporean": "Singapore",
+    "myanmar": "Myanmar",
+    "yangon": "Myanmar",
+    "nigerian": "Nigeria",
+    "lagos": "Nigeria",
+    "abuja": "Nigeria",
+    "kenyan": "Kenya",
+    "nairobi": "Kenya",
+    "ethiopian": "Ethiopia",
+    "addis ababa": "Ethiopia",
+    "south african": "South Africa",
+    "johannesburg": "South Africa",
+    "cape town": "South Africa",
+    "sudanese": "Sudan",
+    "khartoum": "Sudan",
+    "somali": "Somalia",
+    "mogadishu": "Somalia",
+    "moroccan": "Morocco",
+    "rabat": "Morocco",
+    "algerian": "Algeria",
+    "algiers": "Algeria",
+    "tunisian": "Tunisia",
+    "tunis": "Tunisia",
+    "libyan": "Libya",
+    "tripoli": "Libya",
+    "argentine": "Argentina",
+    "buenos aires": "Argentina",
+    "colombian": "Colombia",
+    "bogota": "Colombia",
+    "venezuelan": "Venezuela",
+    "caracas": "Venezuela",
+    "cuban": "Cuba",
+    "havana": "Cuba",
+    "chilean": "Chile",
+    "santiago": "Chile",
+    "belarusian": "Belarus",
+    "minsk": "Belarus",
+    "georgian": "Georgia",
+    "tbilisi": "Georgia",
+    "armenian": "Armenia",
+    "yerevan": "Armenia",
+    "azerbaijani": "Azerbaijan",
+    "baku": "Azerbaijan",
+    "kazakh": "Kazakhstan",
+    "astana": "Kazakhstan",
+    "almaty": "Kazakhstan",
 }
 
-# Pre-compile word boundary patterns for maximum extraction speed
-_COMPILED_PATTERNS = [
-    (c, re.compile(rf"\b{re.escape(c)}\b", re.IGNORECASE))
-    for c in country_list
-] + [
-    (target, re.compile(rf"\b{re.escape(dem)}\b", re.IGNORECASE))
-    for dem, target in DEMONYMS.items()
-]
+_COUNTRY_ALIASES: dict[str, str] = {
+    "palestinian territory": "Palestine State",
+    "palestine": "Palestine State",
+    "palestine state": "Palestine State",
+    "united states of america": "United States",
+    "ivory coast": "Côte d'Ivoire",
+    "republic of the congo": "Congo",
+    "czech republic": "Czechia",
+    "turkiye": "Turkey",
+    "türkiye": "Turkey",
+}
+
+# Common English words that collide with world city names in geonamescache
+_AMBIGUOUS_CITY_WORDS: set[str] = {
+    "nice",
+    "mobile",
+    "reading",
+    "orange",
+    "bath",
+    "normal",
+    "york",
+    "split",
+    "male",
+    "bar",
+    "gap",
+    "best",
+    "sale",
+    "man",
+    "most",
+    "hope",
+    "date",
+    "union",
+    "west",
+    "east",
+    "north",
+    "south",
+    "san",
+    "la",
+    "el",
+    "al",
+    "de",
+    "var",
+    "sub",
+}
+
+_STRIP_TAGS_RE = re.compile(r"<[^>]+>")
+
+
+def _canonical_country(name: str) -> str:
+    cleaned = name.strip()
+    return _COUNTRY_ALIASES.get(cleaned.lower(), cleaned)
+
+
+def _build_lookup() -> tuple[dict[str, str], re.Pattern[str]]:
+    lookup: dict[str, str] = {}
+
+    for country in country_list:
+        canonical = _canonical_country(country)
+        lookup[country.lower()] = canonical
+
+    for alias, target in DEMONYMS.items():
+        lookup[alias.lower()] = _canonical_country(target)
+
+    try:
+        import geonamescache  # type: ignore
+
+        gc = geonamescache.GeonamesCache()
+        countries = gc.get_countries()
+        iso_to_country: dict[str, str] = {}
+
+        for iso, info in countries.items():
+            cname = _canonical_country(info.get("name", ""))
+            if not cname:
+                continue
+            iso_to_country[iso] = cname
+            lookup.setdefault(cname.lower(), cname)
+
+            capital = (info.get("capital") or "").strip()
+            if (
+                len(capital) >= 4
+                and capital.lower() not in _AMBIGUOUS_CITY_WORDS
+            ):
+                lookup.setdefault(capital.lower(), cname)
+
+        for city in gc.get_cities().values():
+            if city.get("population", 0) < 400_000:
+                continue
+            city_name = (city.get("name") or "").strip()
+            lower_city = city_name.lower()
+            if (
+                len(city_name) < 4
+                or lower_city in _AMBIGUOUS_CITY_WORDS
+                or lower_city in lookup
+            ):
+                continue
+            cname = iso_to_country.get(city.get("countrycode", ""))
+            if cname:
+                lookup[lower_city] = cname
+    except Exception:
+        # Gracefully run with the built-in gazetteer if geonamescache is unavailable.
+        pass
+
+    # Match longest terms first so "South Korea" / "United States of America" win over substrings
+    sorted_terms = sorted(lookup.keys(), key=len, reverse=True)
+    combined_pattern = re.compile(
+        r"\b(" + "|".join(re.escape(term) for term in sorted_terms) + r")\b",
+        re.IGNORECASE,
+    )
+    return lookup, combined_pattern
+
+
+_LOOKUP_MAP, _COMBINED_PATTERN = _build_lookup()
+
+
+def normalize_country_name(name: str) -> str:
+    """Map aliases/demonyms returned by LLMs or feeds to canonical country names."""
+    cleaned = name.strip()
+    if not cleaned:
+        return ""
+    return _LOOKUP_MAP.get(cleaned.lower(), _canonical_country(cleaned))
+
 
 def extract_countries_fast(text: str) -> list[str]:
-    """Fast, case-insensitive whole-word country and demonym extraction."""
+    """Fast, single-pass whole-word country, capital, city, and demonym extraction."""
     if not text:
         return []
-    found: set[str] = set()
-    for country, pattern in _COMPILED_PATTERNS:
-        if pattern.search(text):
-            found.add(country)
-    return list(found)
+    clean_text = html.unescape(_STRIP_TAGS_RE.sub(" ", text))
+    found: dict[str, None] = {}
+    for match in _COMBINED_PATTERN.finditer(clean_text):
+        country = _LOOKUP_MAP.get(match.group(1).lower())
+        if country:
+            found[country] = None
+    return list(found.keys())
