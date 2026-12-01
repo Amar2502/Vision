@@ -87,34 +87,34 @@ python -m evals.run_evals --delay 9.0
 
 ## Screenshots
 
-### Global Live Globe — news heatmap & earthquake overlay
+### Command Center — 3D Globe & Live Signal Stream
 
 <p align="center">
-  <img src="docs/images/dashboard-globe.png" alt="Vision 3D globe with country-tagged news heatmap and USGS earthquake markers" width="92%" />
+  <img src="docs/images/dashboard_globe.png" alt="Vision Command Center — 3D WebGL globe with country heatmap, USGS seismic overlay, hotspot chips, and live signal dock" width="92%" />
 </p>
 
 <p align="center">
-  <em>Interactive WebGL globe with country-level news density, USGS earthquake markers (M ≥ 2.5), and click-to-filter by country.</em>
+  <em>Spatial-first workspace pairing the interactive 3D WebGL globe (country density choropleth + USGS seismic markers) with floating hotspot telemetry, <code>⌘K</code> command search, and a real-time signal dock.</em>
 </p>
 
-### News Dashboard — live feeds, categories & video panel
+### Editorial Wire — Threat Pulse & Briefing Grid
 
 <p align="center">
-  <img src="docs/images/dashboard-news.png" alt="Vision News Dashboard — category columns, importance tags, country labels, and YouTube video panel" width="92%" />
-</p>
-
-<p align="center">
-  <em>Streaming RSS headlines grouped by region and topic — with importance badges, country tags, AI summarize actions, and a live YouTube briefing panel.</em>
-</p>
-
-### Vision Agent — stateful analyst with tool logs & telemetry
-
-<p align="center">
-  <img src="docs/images/dashboard-chat.png" alt="Vision Chat Agent — streaming AI intelligence analyst with tool calls" width="92%" />
+  <img src="docs/images/dashboard_news.png" alt="Vision Editorial Wire — signal KPI pulse bar, lead dispatch card, threat-tiered multi-column grid, and inline brief triggers" width="92%" />
 </p>
 
 <p align="center">
-  <em>Conversational LangGraph analyst — queries Hybrid FTS5 + Qdrant memory, searches live APIs, cites sources, and streams TTFT/token telemetry.</em>
+  <em>Broadsheet intelligence view featuring live signal metrics (Total, Priority 4+, Breaking &lt;6h, Hotspots), a featured Lead Dispatch, multi-column or compact wire density switching, and inline AI executive briefs.</em>
+</p>
+
+### Analyst Research Studio — LangGraph CRAG Copilot
+
+<p align="center">
+  <img src="docs/images/dashboard_chat.png" alt="Vision Analyst Research Studio — stateful LangGraph CRAG copilot with Hybrid Intel Archive and Video Transcript tool provenance" width="92%" />
+</p>
+
+<p align="center">
+  <em>Full-canvas Analyst Studio and slide-over Copilot drawer — runs Hybrid FTS5 + Qdrant retrieval and video transcript cross-referencing with tool provenance logs, streaming Markdown citations, copy, and TTS controls.</em>
 </p>
 
 ---
@@ -294,22 +294,10 @@ Vision/
     ├── next.config.ts             # API rewrites → localhost:8000
     ├── public/custom.geo.json     # Country boundaries for 3D globe
     └── src/
-        ├── app/page.tsx           # Main situational workspace
-        ├── components/workspace/  # GlobePanel, FeedList, VideosPanel, AgentDrawer
-        └── components/vision/     # GlobeView, ToolCallsLog, ChatMarkdown, ChatView
+        ├── app/page.tsx           # Spatial command center & workspace orchestrator
+        ├── components/workspace/  # AppRail, AppHeader, CommandPalette, GlobePanel, FeedList, VideosPanel, AgentDrawer, Sidebar, StatusBar
+        └── components/vision/     # GlobeView, MapLegend, ToolCallsLog, ChatMarkdown
 ```
-
----
-
-## Roadmap
-
-- [x] Stateful multi-turn conversation memory (`LangGraph` `thread_id`)
-- [x] Real-time USGS earthquake tool for the chat agent
-- [x] Hybrid RAG (`SQLite FTS5` + `Qdrant` + `RRF`) & semantic event clustering
-- [x] Automated retrieval & agent evaluation suite (`Recall@5`, faithfulness, TTFT)
-- [x] Voice input (Web Speech API), TTS read-aloud & cross-panel "Ask Vision" prompts
-- [ ] Persistent disk checkpointing (`langgraph-checkpoint-sqlite`) across server restarts
-- [ ] Docker Compose deployment bundle (backend + frontend + Qdrant)
 
 ---
 
