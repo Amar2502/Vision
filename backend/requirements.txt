@@ -25,6 +25,7 @@ distro==1.9.0
 dotenv==0.9.9
 exa-py==2.14.0
 fastapi==0.136.1
+fastembed==0.9.1
 feedparser==6.0.12
 frozenlist==1.8.0
 geonamescache==3.0.2
@@ -83,6 +84,7 @@ python-multipart==0.0.32
 pytz==2026.2
 pywin32==312; platform_system == "Windows"
 PyYAML==6.0.3
+qdrant-client==1.20.0
 referencing==0.37.0
 regex==2026.5.9
 requests==2.33.1

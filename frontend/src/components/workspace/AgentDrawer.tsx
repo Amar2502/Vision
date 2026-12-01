@@ -29,6 +29,8 @@ import {
 
 const TOOL_LABELS: Record<string, string> = {
   get_date_and_time: "Verifying System Time",
+  search_intelligence: "Searching Hybrid Intel Archive",
+  search_video_briefings: "Searching Video Transcripts",
   search_web: "Querying Exa Neural Index",
   get_latest_news_for_country: "Scanning Country Telemetry",
   get_latest_news_for_category: "Scanning Sector Telemetry",

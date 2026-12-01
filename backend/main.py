@@ -13,6 +13,7 @@ from controllers.fetch_news import fetch_news
 from controllers.fetch_videos import fetch_videos
 from controllers.fetch_earthquake import fetch_earthquake
 from database.init_db import init_db
+from database.vector_store import close_vector_store, init_vector_store
 
 from models import video
 
@@ -23,7 +24,11 @@ from ai.config import get_chat_llm
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    yield
+    init_vector_store()
+    try:
+        yield
+    finally:
+        close_vector_store()
 
 
 app = FastAPI(lifespan=lifespan)

@@ -17,6 +17,8 @@ import { Bot, Mic, MicOff, Volume2, VolumeX, Send, Sparkles } from "lucide-react
 
 const TOOL_LABELS: Record<string, string> = {
   get_date_and_time: "Checking System Time",
+  search_intelligence: "Searching Hybrid Intel Archive",
+  search_video_briefings: "Searching Video Transcripts",
   search_web: "Searching Web Index",
   get_latest_news_for_country: "Fetching Country News",
   get_latest_news_for_category: "Fetching Category News",

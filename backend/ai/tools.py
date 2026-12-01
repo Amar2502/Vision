@@ -14,9 +14,10 @@ from langchain_community.utilities import ArxivAPIWrapper
 from langchain_community.tools import YahooFinanceNewsTool
 
 from .config import MAX_RETRIEVAL_RESULTS
+from database.hybrid_search import ahybrid_search_articles, ahybrid_search_videos
 
 
-EXA_API_KEY = os.getenv("EXA_AI_API_KEY")
+EXA_API_KEY = os.getenv("EXA_AI_API_KEY") or os.getenv("EXA_API_KEY")
 MAX_NEWS_RESULTS = MAX_RETRIEVAL_RESULTS
 
 wiki = WikipediaQueryRun(api_wrapper=WikipediaAPIWrapper())
@@ -123,6 +124,43 @@ def get_latest_news():
     Get the latest last 24 hours news.
     """
     return _fetch_articles("1 = 1", ())
+
+
+@tool
+async def search_intelligence(
+    query: str,
+    country: str = "",
+    category: str = "",
+    min_importance: int = 0,
+    days: int = 1,
+) -> list[dict]:
+    """
+    Hybrid semantic + keyword (Qdrant + SQLite FTS5 BM25) search over Vision's news intelligence archive.
+    Use this for any topic, event, company, policy, or geopolitical query.
+    Set days=1 for breaking/last 24h news, days=7 or days=30 for recent history, or days=0 to search all stored history.
+    """
+    return await ahybrid_search_articles(
+        query=query,
+        country=country or None,
+        category=category or None,
+        min_importance=min_importance if min_importance > 0 else None,
+        days=days if days > 0 else None,
+        top_k=MAX_NEWS_RESULTS,
+    )
+
+
+@tool
+async def search_video_briefings(query: str, days: int = 7) -> list[dict]:
+    """
+    Hybrid semantic + keyword search across YouTube news briefing videos and their transcripts.
+    Use this when the user asks about video briefings, YouTube coverage, or spoken commentary.
+    Set days=0 to search all stored video transcripts.
+    """
+    return await ahybrid_search_videos(
+        query=query,
+        days=days if days > 0 else None,
+        top_k=4,
+    )
 
 
 @tool

@@ -64,6 +64,8 @@ htmlcov/
 # =========================
 *.sqlite3
 *.db
+qdrant_data/
+backend/qdrant_data/
 
 # =========================
 # Redis

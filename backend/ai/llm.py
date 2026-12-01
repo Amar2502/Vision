@@ -9,6 +9,8 @@ from .systemprompt import system_prompt
 from .tools import *
 
 _INTERNAL_NEWS_TOOLS = {
+    "search_intelligence",
+    "search_video_briefings",
     "get_latest_news",
     "get_latest_news_for_country",
     "get_latest_news_for_category",
@@ -28,6 +30,8 @@ class VisionAgentState(MessagesState):
 def _build_agent():
     tools = [
         get_date_and_time,
+        search_intelligence,
+        search_video_briefings,
         search_web,
         get_latest_news_for_country,
         get_latest_news_for_category,
