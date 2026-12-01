@@ -4,46 +4,44 @@ import type { Components } from "react-markdown";
 
 const markdownComponents: Components = {
   h1: ({ children }) => (
-    <h1 className="text-base font-bold text-[#e6e9ef] mt-4 mb-2 first:mt-0 tracking-[0.2px]">
+    <h1 className="text-base font-bold text-slate-100 mt-4 mb-2 first:mt-0 tracking-tight">
       {children}
     </h1>
   ),
   h2: ({ children }) => (
-    <h2 className="text-[15px] font-bold text-[#e6e9ef] mt-4 mb-2 first:mt-0">
+    <h2 className="text-[15px] font-semibold text-slate-100 mt-4 mb-2 first:mt-0 tracking-tight">
       {children}
     </h2>
   ),
   h3: ({ children }) => (
-    <h3 className="text-sm font-bold text-[#e6e9ef] mt-4 mb-2 first:mt-0 border-b border-[#1f2533] pb-1.5">
+    <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300 mt-4 mb-2 first:mt-0 border-b border-white/[0.08] pb-1.5">
       {children}
     </h3>
   ),
   h4: ({ children }) => (
-    <h4 className="text-[13px] font-semibold text-[#22c55e] mt-3 mb-1.5">
+    <h4 className="text-[13px] font-semibold text-sky-400 mt-3 mb-1.5">
       {children}
     </h4>
   ),
   p: ({ children }) => (
-    <p className="mb-2 last:mb-0 text-[#c7cedb]">{children}</p>
+    <p className="mb-2.5 last:mb-0 text-slate-300 leading-relaxed">{children}</p>
   ),
   ul: ({ children }) => (
-    <ul className="list-disc pl-5 mb-2 space-y-1.5">{children}</ul>
+    <ul className="list-disc pl-5 mb-2.5 space-y-1.5">{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="list-decimal pl-5 mb-2 space-y-1.5">{children}</ol>
+    <ol className="list-decimal pl-5 mb-2.5 space-y-1.5">{children}</ol>
   ),
   li: ({ children }) => (
-    <li className="text-[#c7cedb] leading-[1.55]">{children}</li>
+    <li className="text-slate-300 leading-relaxed">{children}</li>
   ),
   strong: ({ children }) => (
-    <strong className="font-semibold text-[#e6e9ef]">{children}</strong>
+    <strong className="font-semibold text-white">{children}</strong>
   ),
-  em: ({ children }) => (
-    <em className="text-[#8a93a6] italic">{children}</em>
-  ),
-  hr: () => <hr className="border-0 border-t border-[#1f2533] my-3" />,
+  em: ({ children }) => <em className="text-slate-400 italic">{children}</em>,
+  hr: () => <hr className="border-0 border-t border-white/[0.08] my-3" />,
   blockquote: ({ children }) => (
-    <blockquote className="border-l-2 border-[#22c55e]/40 pl-3 my-2 text-[#8a93a6] italic">
+    <blockquote className="border-l-2 border-sky-400/50 pl-3 my-2.5 text-slate-400 italic">
       {children}
     </blockquote>
   ),
@@ -52,7 +50,7 @@ const markdownComponents: Components = {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-[#22c55e] underline underline-offset-2 hover:text-[#4ade80]"
+      className="text-sky-400 underline decoration-sky-400/40 underline-offset-2 hover:text-sky-300 hover:decoration-sky-300 transition-colors"
     >
       {children}
     </a>
@@ -61,20 +59,18 @@ const markdownComponents: Components = {
     const isBlock = className?.includes("language-");
     if (isBlock) {
       return (
-        <code className="block overflow-x-auto rounded-md bg-[#0a0d14] border border-[#1f2533] px-3 py-2 my-2 text-[12px] text-[#c7cedb]">
+        <code className="block overflow-x-auto rounded-lg bg-[#050810] border border-white/[0.08] px-3 py-2 my-2 text-xs font-mono text-slate-200">
           {children}
         </code>
       );
     }
     return (
-      <code className="rounded bg-[#0a0d14] border border-[#1f2533] px-1 py-0.5 text-[12px] text-[#22c55e]">
+      <code className="rounded bg-[#050810] border border-white/[0.08] px-1.5 py-0.5 text-[12px] font-mono text-sky-300">
         {children}
       </code>
     );
   },
-  pre: ({ children }) => (
-    <pre className="overflow-x-auto my-2">{children}</pre>
-  ),
+  pre: ({ children }) => <pre className="overflow-x-auto my-2">{children}</pre>,
 };
 
 interface ChatMarkdownProps {

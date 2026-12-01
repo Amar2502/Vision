@@ -2,15 +2,18 @@
 
 import dynamic from "next/dynamic";
 import {
-  useState,
-  useMemo,
-  useEffect,
-  useCallback,
   forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
 } from "react";
 import type {
   GlobePoint,
   GlobePolygon,
+  GlobeViewHandle,
 } from "@/components/vision/GlobeView";
 import type { EarthquakeEvent, FeedItem } from "@/lib/vision/types";
 import {
@@ -19,7 +22,18 @@ import {
   formatEarthquakeTime,
 } from "@/lib/vision/helpers";
 import { MapLegend } from "@/components/vision/MapLegend";
-import { Globe, X, MapPin, Maximize2, Minimize2, Crosshair, Radio } from "lucide-react";
+import {
+  Bot,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+  Activity,
+  Compass,
+  MapPin,
+} from "lucide-react";
 
 const GlobeView = dynamic(() => import("@/components/vision/GlobeView"), {
   ssr: false,
@@ -44,6 +58,7 @@ const COUNTRY_NAME_ALIASES: Record<string, string> = {
   turkiye: "Turkey",
   "cote d ivoire": "Ivory Coast",
   "palestine state of": "Palestine",
+  "palestine state": "Palestine",
   bahamas: "The Bahamas",
   "taiwan province of china": "Taiwan",
   "micronesia federated states of": "Federated States of Micronesia",
@@ -80,7 +95,7 @@ function lookupCountryFeature(
 }
 
 const tipShell =
-  "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:rgba(9,13,22,0.92);color:#f8fafc;border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;max-width:280px;box-shadow:0 12px 32px rgba(0,0,0,0.8);backdrop-filter:blur(16px);";
+  "font-family:var(--font-inter),-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:rgba(6,10,19,0.94);color:#f8fafc;border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:10px 12px;max-width:280px;box-shadow:0 16px 36px rgba(0,0,0,0.85);backdrop-filter:blur(16px);";
 
 function newsTooltip(country: string, items: FeedItem[]): string {
   const heads = items
@@ -97,7 +112,8 @@ function newsTooltip(country: string, items: FeedItem[]): string {
       ? `<div style="font-size:11px;color:#38bdf8;margin-top:6px;font-weight:500">+${
           items.length - 3
         } more · click to filter</div>`
-      : `<div style="font-size:11px;color:#38bdf8;margin-top:6px;font-weight:500">click to filter feed</div>`;
+      : `<div style="font-size:11px;color:#38bdf8;margin-top:6px;font-weight:500">click to filter wire</div>`;
+
   return `<div style="${tipShell}">
     <div style="font-size:13px;font-weight:700;color:#f8fafc;text-transform:capitalize">${escapeHtml(
       country
@@ -110,10 +126,10 @@ function newsTooltip(country: string, items: FeedItem[]): string {
 function quakeTooltip(eq: EarthquakeEvent, color: string): string {
   return `<div style="${tipShell}">
     <div style="display:flex;align-items:center;gap:8px">
-      <span style="background:${color};color:#000;font-weight:900;font-size:12px;border-radius:4px;padding:2px 8px;font-family:monospace">M ${(
+      <span style="background:${color};color:#04060b;font-weight:800;font-size:11px;border-radius:4px;padding:2px 7px;font-family:monospace">M ${(
         eq.magnitude ?? 0
       ).toFixed(1)}</span>
-      <span style="font-size:13px;font-weight:700">${escapeHtml(
+      <span style="font-size:12px;font-weight:600">${escapeHtml(
         eq.place || "Unknown epicenter"
       )}</span>
     </div>
@@ -124,7 +140,8 @@ function quakeTooltip(eq: EarthquakeEvent, color: string): string {
 }
 
 export interface GlobePanelHandle {
-  focusCountry?: (country: string) => void;
+  focusEarthquake: (eq: EarthquakeEvent) => void;
+  resetView: () => void;
 }
 
 interface GlobePanelProps {
@@ -132,6 +149,7 @@ interface GlobePanelProps {
   earthquakes: EarthquakeEvent[];
   selectedCountry: string | null;
   onCountrySelect: (country: string | null) => void;
+  onAskPrompt?: (prompt: string) => void;
   fullscreen?: boolean;
   onToggleFullscreen?: () => void;
 }
@@ -143,16 +161,41 @@ export const GlobePanel = forwardRef<GlobePanelHandle, GlobePanelProps>(
       earthquakes,
       selectedCountry,
       onCountrySelect,
+      onAskPrompt,
       fullscreen = false,
       onToggleFullscreen,
     },
     ref
   ) {
+    const globeViewRef = useRef<GlobeViewHandle | null>(null);
     const [countryFeatures, setCountryFeatures] = useState<Map<string, unknown>>(
       () => new Map()
     );
     const [selectedPoint, setSelectedPoint] = useState<EarthquakeEvent | null>(
       null
+    );
+    const [rotationPaused, setRotationPaused] = useState(false);
+    const [showSeismic, setShowSeismic] = useState(true);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        focusEarthquake(eq: EarthquakeEvent) {
+          setSelectedPoint(eq);
+          setShowSeismic(true);
+          if (eq.coordinates && eq.coordinates.length >= 2) {
+            globeViewRef.current?.focusPoint(
+              eq.coordinates[1],
+              eq.coordinates[0],
+              1.45
+            );
+          }
+        },
+        resetView() {
+          globeViewRef.current?.resetView();
+        },
+      }),
+      []
     );
 
     useEffect(() => {
@@ -206,8 +249,8 @@ export const GlobePanel = forwardRef<GlobePanelHandle, GlobePanelProps>(
           ...items.map((item) => item.importance ?? 0)
         );
         const intensity = Math.min(
-          0.8,
-          0.28 + Math.log2(count + 1) * 0.12 + maxImportance * 0.05
+          0.82,
+          0.26 + Math.log2(count + 1) * 0.12 + maxImportance * 0.05
         );
 
         result.push({
@@ -223,7 +266,20 @@ export const GlobePanel = forwardRef<GlobePanelHandle, GlobePanelProps>(
       return result;
     }, [feeds, countryFeatures]);
 
+    const topHotspots = useMemo(() => {
+      return [...polygons]
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 4)
+        .map((p) => ({ country: p.country, count: p.count }));
+    }, [polygons]);
+
+    const selectedCountryCount = useMemo(() => {
+      if (!selectedCountry || !feeds) return 0;
+      return feeds.filter((f) => f.country?.includes(selectedCountry)).length;
+    }, [feeds, selectedCountry]);
+
     const points = useMemo<GlobePoint[]>(() => {
+      if (!showSeismic) return [];
       return earthquakes
         .filter((eq) => eq.coordinates && eq.coordinates.length >= 2)
         .map((eq) => {
@@ -239,7 +295,7 @@ export const GlobePanel = forwardRef<GlobePanelHandle, GlobePanelProps>(
             payload: eq,
           };
         });
-    }, [earthquakes]);
+    }, [earthquakes, showSeismic]);
 
     const handlePolygonClick = useCallback(
       (p: GlobePolygon) => {
@@ -250,7 +306,9 @@ export const GlobePanel = forwardRef<GlobePanelHandle, GlobePanelProps>(
     );
 
     const handlePointClick = useCallback((p: GlobePoint) => {
-      setSelectedPoint(p.payload as EarthquakeEvent);
+      const eq = p.payload as EarthquakeEvent;
+      setSelectedPoint(eq);
+      globeViewRef.current?.focusPoint(p.lat, p.lng, 1.5);
     }, []);
 
     const handleGlobeClick = useCallback(() => {
@@ -259,50 +317,171 @@ export const GlobePanel = forwardRef<GlobePanelHandle, GlobePanelProps>(
     }, [onCountrySelect]);
 
     return (
-      <div className="relative w-full h-full bg-[#04070d] overflow-hidden select-none">
-        {/* Floating Top Left Telemetry Badge */}
-        <div className="absolute top-3.5 left-4 z-20 flex flex-col gap-1.5 pointer-events-auto">
+      <div className="relative w-full h-full bg-[#04060b] overflow-hidden select-none">
+        {/* Subtle Spatial Radial Backdrop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 vision-radial-glow z-0"
+        />
+
+        {/* Floating Top-Left Target / Hotspot HUD */}
+        <div className="absolute top-3.5 left-3.5 z-20 flex flex-col gap-2 max-w-[calc(100%-8.5rem)]">
+          {/* Active Country Focus Card */}
           {selectedCountry && (
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/80 border border-emerald-500/30 text-emerald-300 text-xs font-medium shadow-xl backdrop-blur-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="capitalize">{selectedCountry}</span>
+            <div className="glass-hud rounded-xl px-3 py-2 flex items-center gap-2.5 border-sky-500/35">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-xs font-bold text-white capitalize truncate">
+                    {selectedCountry}
+                  </span>
+                  <span className="text-[10px] font-mono text-sky-300 shrink-0">
+                    {selectedCountryCount} signals
+                  </span>
+                </div>
+              </div>
+              {onAskPrompt && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onAskPrompt(
+                      `Provide a strategic intelligence briefing on recent developments in ${selectedCountry}.`
+                    )
+                  }
+                  className="ml-1 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/18 hover:bg-sky-500/28 border border-sky-500/35 text-sky-200 text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  <Bot className="w-3 h-3 text-sky-400" />
+                  <span>Brief</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onCountrySelect(null)}
-                className="ml-1 text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Clear country selection"
+                className="text-slate-400 hover:text-white cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
+          {/* Active Earthquake Epicenter Card */}
           {selectedPoint && (
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/80 border border-amber-500/30 text-amber-300 text-xs font-medium shadow-xl backdrop-blur-md">
-              <span className="font-mono font-bold text-[11px] bg-amber-500/20 px-1.5 py-0.2 rounded">
-                M {selectedPoint.magnitude?.toFixed(1)}
-              </span>
-              <span className="truncate max-w-[180px] text-slate-300 text-xs">
-                {selectedPoint.place}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedPoint(null)}
-                className="ml-1 text-slate-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+            <div className="glass-hud rounded-xl p-2.5 border-amber-500/35 space-y-1.5 max-w-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-mono font-bold text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/35 px-1.5 py-0.5 rounded shrink-0">
+                    M {selectedPoint.magnitude?.toFixed(1)}
+                  </span>
+                  <span className="text-xs font-semibold text-white truncate">
+                    {selectedPoint.place}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPoint(null)}
+                  aria-label="Dismiss earthquake"
+                  className="text-slate-400 hover:text-white cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                <span className="inline-flex items-center gap-1">
+                  <Compass className="w-3 h-3 text-amber-400" />
+                  {selectedPoint.coordinates?.[1]?.toFixed(2)}°,{" "}
+                  {selectedPoint.coordinates?.[0]?.toFixed(2)}°
+                </span>
+                {onAskPrompt && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onAskPrompt(
+                        `Analyze seismic hazard and regional infrastructure impact for the M${selectedPoint.magnitude?.toFixed(1)} earthquake near ${selectedPoint.place}.`
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/18 hover:bg-amber-500/28 border border-amber-500/30 text-amber-200 font-sans text-[11px] font-semibold cursor-pointer transition-colors"
+                  >
+                    <Bot className="w-3 h-3" />
+                    <span>Analyze Impact</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Quick Hotspot Chips when nothing selected */}
+          {!selectedCountry && !selectedPoint && topHotspots.length > 0 && (
+            <div className="hidden sm:flex items-center flex-wrap gap-1.5">
+              {topHotspots.map((h) => (
+                <button
+                  key={h.country}
+                  type="button"
+                  onClick={() => onCountrySelect(h.country)}
+                  className="glass-hud px-2.5 py-1 rounded-full text-[11px] text-slate-300 hover:text-white hover:border-sky-500/40 inline-flex items-center gap-1.5 transition-all cursor-pointer capitalize"
+                >
+                  <MapPin className="w-2.5 h-2.5 text-emerald-400" />
+                  <span>{h.country}</span>
+                  <span className="font-mono text-[10px] text-slate-500">
+                    {h.count}
+                  </span>
+                </button>
+              ))}
             </div>
           )}
         </div>
 
-        {/* Floating Top Right Controls */}
-        <div className="absolute top-3.5 right-4 z-20 flex items-center gap-2">
+        {/* Floating Top-Right Telemetry & Camera Controls */}
+        <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowSeismic((prev) => !prev)}
+            title={showSeismic ? "Hide Seismic Layer" : "Show Seismic Layer"}
+            aria-label={showSeismic ? "Hide Seismic Layer" : "Show Seismic Layer"}
+            className={`h-8 px-2.5 rounded-full backdrop-blur-md border text-[11px] font-mono flex items-center gap-1.5 transition-colors cursor-pointer ${
+              showSeismic
+                ? "bg-amber-500/15 border-amber-500/35 text-amber-300"
+                : "bg-[#080d18]/80 border-white/[0.08] text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{earthquakes.length}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setRotationPaused((prev) => !prev)}
+            title={rotationPaused ? "Resume Orbit" : "Pause Orbit"}
+            aria-label={rotationPaused ? "Resume Orbit" : "Pause Orbit"}
+            className="w-8 h-8 rounded-full bg-[#080d18]/80 hover:bg-white/[0.1] border border-white/[0.08] text-slate-300 hover:text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer"
+          >
+            {rotationPaused ? (
+              <Play className="w-3.5 h-3.5 text-emerald-400" />
+            ) : (
+              <Pause className="w-3.5 h-3.5 text-slate-300" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => globeViewRef.current?.resetView()}
+            title="Reset Orbit Camera"
+            aria-label="Reset Orbit Camera"
+            className="w-8 h-8 rounded-full bg-[#080d18]/80 hover:bg-white/[0.1] border border-white/[0.08] text-slate-300 hover:text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5 text-slate-300" />
+          </button>
+
           {onToggleFullscreen && (
             <button
               type="button"
               onClick={onToggleFullscreen}
-              title={fullscreen ? "Exit Fullscreen" : "Fullscreen Globe"}
-              className="w-8 h-8 rounded-full bg-slate-950/70 hover:bg-slate-900 border border-white/[0.08] text-slate-300 hover:text-white backdrop-blur-md shadow-lg flex items-center justify-center transition-colors cursor-pointer"
+              title={fullscreen ? "Return to Command Split" : "Expand Full Earth"}
+              aria-label={
+                fullscreen ? "Return to Command Split" : "Expand Full Earth"
+              }
+              className="w-8 h-8 rounded-full bg-[#080d18]/80 hover:bg-white/[0.1] border border-white/[0.08] text-slate-300 hover:text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer"
             >
               {fullscreen ? (
                 <Minimize2 className="w-3.5 h-3.5 text-sky-400" />
@@ -315,12 +494,14 @@ export const GlobePanel = forwardRef<GlobePanelHandle, GlobePanelProps>(
 
         {/* WebGL 3D Globe */}
         <GlobeView
+          ref={globeViewRef}
           polygons={polygons}
           points={points}
           onPolygonClick={handlePolygonClick}
           onPointClick={handlePointClick}
           onGlobeClick={handleGlobeClick}
           selectedCountry={selectedCountry}
+          rotationPaused={rotationPaused}
         />
 
         {/* Floating Legend */}

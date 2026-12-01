@@ -9,7 +9,7 @@ export function MapLegend() {
   return (
     <div className="absolute left-4 bottom-4 z-30 select-none pointer-events-auto">
       {open ? (
-        <div className="flex flex-col gap-2 p-3 rounded-xl border border-white/[0.08] bg-slate-950/85 backdrop-blur-xl text-[11px] text-slate-300 shadow-2xl max-w-xs transition-all">
+        <div className="flex flex-col gap-2.5 p-3 rounded-xl glass-hud text-[11px] text-slate-300 max-w-xs transition-all">
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-1.5">
             <span className="font-semibold text-slate-200 text-xs">Globe Visual Key</span>
             <button

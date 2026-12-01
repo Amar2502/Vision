@@ -16,6 +16,7 @@ import {
   Bot,
   X,
   Send,
+  Square,
   Sparkles,
   Mic,
   MicOff,
@@ -25,6 +26,9 @@ import {
   Maximize2,
   Minimize2,
   Terminal,
+  Copy,
+  Check,
+  Database,
 } from "lucide-react";
 
 const TOOL_LABELS: Record<string, string> = {
@@ -56,15 +60,29 @@ function createId(): string {
 }
 
 const STARTER_PROMPTS = [
-  "What are the top breaking global news dispatches today?",
-  "Synthesize key geopolitical developments in India.",
-  "Report on active earthquakes and seismic hazards (M ≥ 2.5).",
-  "Fetch latest AI and technology intelligence dispatches.",
+  {
+    tag: "HYBRID RAG",
+    prompt: "Summarize the highest-threat global dispatches from the past 24 hours.",
+  },
+  {
+    tag: "GEOPOLITICS",
+    prompt: "What major geopolitical or economic developments involve India right now?",
+  },
+  {
+    tag: "SEISMIC",
+    prompt: "Report active seismic events worldwide (M ≥ 2.5) and regional impact.",
+  },
+  {
+    tag: "VIDEO + WEB",
+    prompt: "Synthesize recent AI & semiconductor briefings across feeds and broadcast transcripts.",
+  },
 ];
 
 interface AgentDrawerProps {
   open: boolean;
   onClose: () => void;
+  variant?: "drawer" | "studio";
+  onOpenStudio?: () => void;
   pendingPrompt?: string | null;
   onClearPendingPrompt?: () => void;
 }
@@ -72,6 +90,8 @@ interface AgentDrawerProps {
 export function AgentDrawer({
   open,
   onClose,
+  variant = "drawer",
+  onOpenStudio,
   pendingPrompt,
   onClearPendingPrompt,
 }: AgentDrawerProps) {
@@ -80,17 +100,28 @@ export function AgentDrawer({
   const [streaming, setStreaming] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [maximized, setMaximized] = useState(false);
   const [threadId, setThreadId] = useState<string>(() => createId());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const assistantIdRef = useRef<string | null>(null);
   const recognitionRef = useRef<unknown>(null);
 
+  const isStudio = variant === "studio";
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streaming]);
+
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
+  }, [input]);
 
   const updateAssistant = useCallback(
     (updater: (message: ChatMessage) => ChatMessage) => {
@@ -105,6 +136,13 @@ export function AgentDrawer({
     },
     []
   );
+
+  const stopGenerating = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setStreaming(false);
+    assistantIdRef.current = null;
+  }, []);
 
   const sendMessage = useCallback(
     async (rawText: string) => {
@@ -213,10 +251,23 @@ export function AgentDrawer({
           threadId
         );
       } catch (err) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          updateAssistant((current) => ({
+            ...current,
+            streamingStarted: true,
+            content:
+              current.content || "_Generation stopped by operator._",
+            toolCalls: (current.toolCalls ?? []).map((t) =>
+              t.status === "running" ? { ...t, status: "done" } : t
+            ),
+          }));
+          return;
+        }
 
         const message =
-          err instanceof Error ? err.message : "An error occurred during query processing.";
+          err instanceof Error
+            ? err.message
+            : "An error occurred during query processing.";
 
         updateAssistant((current) => ({
           ...current,
@@ -243,7 +294,8 @@ export function AgentDrawer({
     if (typeof window === "undefined") return;
     const SpeechRecognition =
       (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition ||
-      (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition;
+      (window as unknown as { webkitSpeechRecognition: unknown })
+        .webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       alert("Voice input is not supported in this browser.");
@@ -312,262 +364,394 @@ export function AgentDrawer({
     window.speechSynthesis.speak(utterance);
   };
 
+  const copyMessage = async (msgId: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedMsgId(msgId);
+      setTimeout(() => setCopiedMsgId(null), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    void sendMessage(input);
+    if (streaming) {
+      stopGenerating();
+    } else {
+      void sendMessage(input);
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
-      void sendMessage(input);
+      if (!streaming) {
+        void sendMessage(input);
+      }
     }
   };
 
   if (!open) return null;
 
   return (
-    <aside
-      className={`border-l border-white/[0.06] bg-[#070a11] flex flex-col z-30 transition-all duration-200 shrink-0 shadow-2xl ${
-        maximized
-          ? "absolute inset-y-0 right-0 w-full md:w-[720px]"
-          : "w-88 sm:w-[420px]"
-      }`}
-    >
-      {/* Drawer Header */}
-      <div className="h-14 px-4 border-b border-white/[0.06] bg-[#070a11]/90 backdrop-blur-xl flex items-center justify-between shrink-0 select-none">
-        <div className="flex items-center gap-2.5 text-slate-100 font-semibold text-sm">
-          <div className="w-7 h-7 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center">
-            <Bot className="w-4 h-4 text-sky-400" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-white tracking-wide text-xs">Vision Agent</span>
+    <>
+      {!isStudio && (
+        <div
+          className={`fixed inset-0 bg-black/65 backdrop-blur-xs z-30 ${
+            maximized ? "block" : "lg:hidden"
+          }`}
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={
+          isStudio
+            ? "flex-1 flex flex-col h-full overflow-hidden bg-[#04060b] vision-grid-bg"
+            : `border-l border-white/[0.07] bg-[#060912]/95 backdrop-blur-2xl flex flex-col z-40 transition-all duration-200 shrink-0 shadow-2xl ${
+                maximized
+                  ? "fixed inset-y-0 right-0 w-full md:w-[780px]"
+                  : "fixed inset-y-0 right-0 w-full sm:w-[440px] lg:static lg:w-[440px]"
+              }`
+        }
+      >
+        {/* Header */}
+        <div className="h-12 px-4 sm:px-5 border-b border-white/[0.06] bg-[#050811]/90 backdrop-blur-xl flex items-center justify-between shrink-0 select-none">
+          <div className="flex items-center gap-2.5 text-slate-100">
+            <div className="w-7 h-7 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center">
+              <Bot className="w-4 h-4 text-sky-400" />
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="font-display font-bold text-white tracking-wide text-xs uppercase">
+                {isStudio ? "Analyst Research Studio" : "Vision Copilot"}
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.06] text-[10px] text-slate-400 font-mono">
+                <Database className="w-2.5 h-2.5 text-emerald-400" />
+                Hybrid CRAG
+              </span>
               {streaming && (
-                <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping" />
+                <span className="inline-flex items-center gap-1 text-[10px] text-sky-300 font-mono">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping" />
+                  LIVE
+                </span>
               )}
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-1.5">
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setMessages([]);
-                setThreadId(createId());
-              }}
-              title="Clear Conversation History"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors cursor-pointer"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setMaximized(!maximized)}
-            title={maximized ? "Default Width" : "Expand Full Width"}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer hidden md:inline-block"
-          >
-            {maximized ? (
-              <Minimize2 className="w-4 h-4 text-cyan-400" />
-            ) : (
-              <Maximize2 className="w-4 h-4 text-cyan-400" />
+          <div className="flex items-center gap-1">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  stopGenerating();
+                  setMessages([]);
+                  setThreadId(createId());
+                }}
+                title="Start New Thread"
+                aria-label="Start New Thread"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-white/[0.06] transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
             )}
-          </button>
 
-          <button
-            type="button"
-            onClick={onClose}
-            title="Close Panel"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
+            {!isStudio && onOpenStudio && (
+              <button
+                type="button"
+                onClick={onOpenStudio}
+                title="Open Full Analyst Studio"
+                aria-label="Open Full Analyst Studio"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-sky-300 hover:bg-white/[0.06] transition-colors cursor-pointer hidden md:inline-flex"
+              >
+                <Sparkles className="w-4 h-4 text-sky-400" />
+              </button>
+            )}
 
-      {/* Messages Scroll Area (Spacious, High Contrast) */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
-        {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center p-5">
-            <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mb-3 shadow-md">
-              <Sparkles className="w-6 h-6 text-cyan-400" />
-            </div>
-            <h3 className="font-bold text-white text-base mb-1 font-mono">
-              AI INTEL ANALYST CO-PILOT
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-sm mb-6 leading-relaxed">
-              Equipped with real-time Exa Web Search, Wikipedia, arXiv, financial telemetry, and local SQLite dispatches.
-            </p>
-            <div className="space-y-2 w-full max-w-sm">
-              {STARTER_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  disabled={streaming}
-                  onClick={() => void sendMessage(prompt)}
-                  className="w-full text-left text-xs sm:text-sm font-medium text-slate-200 bg-slate-900/90 hover:bg-slate-900 border border-slate-700/80 hover:border-cyan-500/50 rounded-xl p-3 transition-all cursor-pointer shadow-sm"
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
+            {!isStudio && (
+              <button
+                type="button"
+                onClick={() => setMaximized(!maximized)}
+                title={maximized ? "Dock Drawer" : "Expand Drawer"}
+                aria-label={maximized ? "Dock Drawer" : "Expand Drawer"}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer hidden md:inline-flex"
+              >
+                {maximized ? (
+                  <Minimize2 className="w-4 h-4 text-sky-400" />
+                ) : (
+                  <Maximize2 className="w-4 h-4 text-sky-400" />
+                )}
+              </button>
+            )}
+
+            {!isStudio && (
+              <button
+                type="button"
+                onClick={onClose}
+                title="Close Copilot"
+                aria-label="Close Copilot"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
-        ) : (
-          messages.map((message) => {
-            const showToolCalls =
-              message.role === "assistant" &&
-              !message.streamingStarted &&
-              (message.toolCalls?.length ?? 0) > 0;
-            const showStream =
-              message.role === "assistant" &&
-              message.streamingStarted &&
-              Boolean(message.content);
-            const showThinking =
-              message.role === "assistant" &&
-              !message.streamingStarted &&
-              (message.toolCalls?.length ?? 0) === 0 &&
-              streaming;
+        </div>
 
-            return (
+        {/* Messages Column */}
+        <div className="flex-1 overflow-y-auto px-4 py-5">
+          <div
+            className={`${
+              isStudio ? "max-w-4xl mx-auto" : "w-full"
+            } space-y-4`}
+          >
+            {messages.length === 0 ? (
               <div
-                key={message.id}
-                className={`flex ${
-                  message.role === "user" ? "justify-end" : "justify-start"
+                className={`flex flex-col items-center justify-center text-center ${
+                  isStudio ? "py-14" : "py-8"
                 }`}
               >
+                <div className="w-12 h-12 rounded-2xl bg-sky-500/12 border border-sky-500/30 flex items-center justify-center mb-4 shadow-[0_0_28px_rgba(56,189,248,0.16)]">
+                  <Sparkles className="w-6 h-6 text-sky-400" />
+                </div>
+                <h3 className="font-display font-bold text-white text-base sm:text-lg mb-1.5">
+                  VISION Intelligence Analyst
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-400 max-w-md mb-6 leading-relaxed">
+                  Powered by LangGraph CRAG with Hybrid FTS5 + Qdrant retrieval, broadcast transcript search, Exa neural search, arXiv, Wikipedia &amp; USGS telemetry.
+                </p>
+
                 <div
-                  className={`max-w-[92%] rounded-2xl p-4 text-sm leading-relaxed border shadow-md ${
-                    message.role === "user"
-                      ? "bg-slate-800 text-white border-slate-700 font-medium"
-                      : message.error
-                        ? "bg-rose-950/40 text-rose-200 border-rose-800"
-                        : "bg-slate-900/95 text-slate-100 border-slate-800"
+                  className={`grid gap-2.5 w-full ${
+                    isStudio ? "grid-cols-1 sm:grid-cols-2 max-w-2xl" : "grid-cols-1"
                   }`}
                 >
-                  {message.role === "assistant" && message.content && (
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3 text-xs text-slate-400 font-mono">
-                      <span className="font-bold text-cyan-400 flex items-center gap-1.5">
-                        <Terminal className="w-3.5 h-3.5 text-cyan-400" />
-                        ANALYST BRIEFING
+                  {STARTER_PROMPTS.map((item) => (
+                    <button
+                      key={item.prompt}
+                      type="button"
+                      disabled={streaming}
+                      onClick={() => void sendMessage(item.prompt)}
+                      className="text-left bg-[#090e1a] hover:bg-[#0e1526] border border-white/[0.08] hover:border-sky-500/40 rounded-xl p-3.5 transition-all cursor-pointer group space-y-1"
+                    >
+                      <span className="inline-block text-[9px] font-mono font-semibold tracking-wider text-sky-400 uppercase">
+                        {item.tag}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => speakMessage(message.id, message.content)}
-                        className="text-slate-300 hover:text-white flex items-center gap-1.5 cursor-pointer font-sans text-xs font-semibold"
-                      >
-                        {speakingMsgId === message.id ? (
-                          <>
-                            <VolumeX className="w-4 h-4 text-rose-400" />
-                            <span className="text-rose-400">Stop</span>
-                          </>
+                      <div className="text-xs sm:text-[13px] font-medium text-slate-200 group-hover:text-white leading-snug">
+                        {item.prompt}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              messages.map((message, idx) => {
+                const isLast = idx === messages.length - 1;
+                const hasTools =
+                  message.role === "assistant" &&
+                  (message.toolCalls?.length ?? 0) > 0;
+                const showStream =
+                  message.role === "assistant" && Boolean(message.content);
+                const showThinking =
+                  message.role === "assistant" &&
+                  !message.streamingStarted &&
+                  !hasTools &&
+                  isLast &&
+                  streaming;
+
+                return (
+                  <div
+                    key={message.id}
+                    className={`flex ${
+                      message.role === "user" ? "justify-end" : "justify-start"
+                    }`}
+                  >
+                    <div
+                      className={`rounded-2xl p-4 text-sm leading-relaxed border shadow-md ${
+                        isStudio ? "max-w-[85%]" : "max-w-[95%]"
+                      } ${
+                        message.role === "user"
+                          ? "bg-sky-500/14 text-slate-100 border-sky-500/30 font-medium"
+                          : message.error
+                            ? "bg-rose-950/35 text-rose-200 border-rose-500/40"
+                            : "bg-[#090e1a] text-slate-100 border-white/[0.08]"
+                      }`}
+                    >
+                      {message.role === "assistant" && message.content && (
+                        <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-2 mb-3 text-xs text-slate-400 font-mono">
+                          <span className="font-semibold text-sky-400 flex items-center gap-1.5 text-[10px] tracking-wider uppercase">
+                            <Terminal className="w-3.5 h-3.5" />
+                            Analyst Briefing
+                          </span>
+                          <div className="flex items-center gap-2.5 font-sans">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void copyMessage(message.id, message.content)
+                              }
+                              className="text-slate-400 hover:text-white flex items-center gap-1 cursor-pointer text-[11px] font-medium"
+                            >
+                              {copiedMsgId === message.id ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                  <span className="text-emerald-300">
+                                    Copied
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                speakMessage(message.id, message.content)
+                              }
+                              className="text-slate-400 hover:text-white flex items-center gap-1 cursor-pointer text-[11px] font-medium"
+                            >
+                              {speakingMsgId === message.id ? (
+                                <>
+                                  <VolumeX className="w-3.5 h-3.5 text-rose-400" />
+                                  <span className="text-rose-400">Stop</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Volume2 className="w-3.5 h-3.5 text-sky-400" />
+                                  <span>Speak</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {hasTools && (
+                        <ToolCallsLog tools={message.toolCalls ?? []} />
+                      )}
+
+                      {showStream &&
+                        (message.error ? (
+                          <p className="text-sm leading-relaxed m-0">
+                            {message.content}
+                          </p>
                         ) : (
-                          <>
-                            <Volume2 className="w-4 h-4 text-cyan-400" />
-                            <span>Read Aloud</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  )}
+                          <ChatMarkdown content={message.content} />
+                        ))}
 
-                  {showToolCalls && (
-                    <ToolCallsLog tools={message.toolCalls ?? []} />
-                  )}
-
-                  {showStream && (
-                    message.error ? (
-                      message.content
-                    ) : (
-                      <ChatMarkdown content={message.content} />
-                    )
-                  )}
-
-                  {message.role === "assistant" && message.trace && (
-                    <div className="mt-3 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400">
-                      <span>TTFT {(message.trace.ttft_ms / 1000).toFixed(2)}s</span>
-                      <span>Total {(message.trace.total_ms / 1000).toFixed(2)}s</span>
-                      <span>
-                        {message.trace.tools_used}{" "}
-                        {message.trace.tools_used === 1 ? "tool" : "tools"}
-                      </span>
-                      {(message.trace.input_tokens ?? 0) +
-                        (message.trace.output_tokens ?? 0) >
-                        0 && (
-                        <span>
+                      {message.role === "assistant" && message.trace && (
+                        <div className="mt-3 pt-2 border-t border-white/[0.06] flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-mono text-slate-400">
+                          <span>
+                            TTFT {(message.trace.ttft_ms / 1000).toFixed(2)}s
+                          </span>
+                          <span>
+                            Total {(message.trace.total_ms / 1000).toFixed(2)}s
+                          </span>
+                          <span>
+                            {message.trace.tools_used}{" "}
+                            {message.trace.tools_used === 1 ? "tool" : "tools"}
+                          </span>
                           {(message.trace.input_tokens ?? 0) +
-                            (message.trace.output_tokens ?? 0)}{" "}
-                          tok
+                            (message.trace.output_tokens ?? 0) >
+                            0 && (
+                            <span>
+                              {(message.trace.input_tokens ?? 0) +
+                                (message.trace.output_tokens ?? 0)}{" "}
+                              tok
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {message.role === "user" && message.content}
+
+                      {showThinking && (
+                        <span className="inline-flex items-center gap-2 text-sky-400 text-xs font-mono font-semibold">
+                          <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
+                          <span>RETRIEVING TELEMETRY &amp; SOURCES...</span>
                         </span>
                       )}
                     </div>
-                  )}
-
-                  {message.role === "user" && message.content}
-
-                  {showThinking && (
-                    <span className="inline-flex items-center gap-2 text-cyan-400 text-xs font-mono font-bold">
-                      <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
-                      <span>QUERYING SATELLITE & INTEL FEEDS...</span>
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })
-        )}
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Input Box */}
-      <form
-        onSubmit={handleSubmit}
-        className="p-3 border-t border-white/[0.06] bg-[#070a11] shrink-0"
-      >
-        <div className="flex items-center gap-2 bg-slate-900/60 border border-white/[0.08] rounded-2xl p-1.5 focus-within:border-sky-500/50 focus-within:ring-1 focus-within:ring-sky-500/20 shadow-lg">
-          <button
-            type="button"
-            onClick={toggleVoiceInput}
-            title={isListening ? "Stop Voice Input" : "Voice Dictation"}
-            className={`p-2 rounded-xl transition-colors cursor-pointer ${
-              isListening
-                ? "bg-rose-500/20 text-rose-400"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            {isListening ? (
-              <MicOff className="w-4 h-4 animate-pulse text-rose-400" />
-            ) : (
-              <Mic className="w-4 h-4 text-sky-400" />
+                  </div>
+                );
+              })
             )}
-          </button>
-
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={
-              isListening
-                ? "Listening..."
-                : "Ask about news, geopolitical events, threats..."
-            }
-            rows={1}
-            disabled={streaming}
-            className="flex-1 bg-transparent text-slate-100 text-xs focus:outline-none resize-none px-2 py-1 placeholder:text-slate-500 font-sans"
-          />
-
-          <button
-            type="submit"
-            disabled={streaming || !input.trim()}
-            className="p-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-sm font-semibold"
-          >
-            <Send className="w-4 h-4" />
-          </button>
+            <div ref={messagesEndRef} />
+          </div>
         </div>
-      </form>
-    </aside>
+
+        {/* Composer */}
+        <div className="p-3 sm:px-4 border-t border-white/[0.06] bg-[#050811]/90 shrink-0">
+          <form
+            onSubmit={handleSubmit}
+            className={isStudio ? "max-w-4xl mx-auto" : "w-full"}
+          >
+            <div className="flex items-end gap-2 bg-[#090e1a] border border-white/[0.08] rounded-2xl p-1.5 focus-within:border-sky-500/50 focus-within:ring-1 focus-within:ring-sky-500/20 shadow-lg">
+              <button
+                type="button"
+                onClick={toggleVoiceInput}
+                title={isListening ? "Stop Voice Input" : "Voice Dictation"}
+                aria-label={isListening ? "Stop Voice Input" : "Voice Dictation"}
+                className={`p-2 rounded-xl transition-colors cursor-pointer shrink-0 ${
+                  isListening
+                    ? "bg-rose-500/20 text-rose-400"
+                    : "text-slate-400 hover:text-white hover:bg-white/[0.05]"
+                }`}
+              >
+                {isListening ? (
+                  <MicOff className="w-4 h-4 animate-pulse text-rose-400" />
+                ) : (
+                  <Mic className="w-4 h-4 text-sky-400" />
+                )}
+              </button>
+
+              <textarea
+                ref={textareaRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={
+                  isListening
+                    ? "Listening..."
+                    : "Ask about dispatches, regions, threats, or transcripts..."
+                }
+                rows={1}
+                disabled={streaming}
+                className="flex-1 bg-transparent text-slate-100 text-xs sm:text-[13px] focus:outline-none resize-none px-1.5 py-2 placeholder:text-slate-500 font-sans max-h-32 overflow-y-auto"
+              />
+
+              {streaming ? (
+                <button
+                  type="submit"
+                  title="Stop generating"
+                  aria-label="Stop generating"
+                  className="p-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 transition-colors cursor-pointer shrink-0"
+                >
+                  <Square className="w-4 h-4 fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!input.trim()}
+                  title="Send prompt"
+                  aria-label="Send prompt"
+                  className="p-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer font-semibold shrink-0"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+            <div className="mt-1.5 px-1 flex items-center justify-between text-[10px] text-slate-600 font-mono">
+              <span>Enter to send · Shift+Enter for newline</span>
+              <span>⌘K Command · C Copilot</span>
+            </div>
+          </form>
+        </div>
+      </aside>
+    </>
   );
 }

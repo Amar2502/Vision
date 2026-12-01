@@ -9,18 +9,24 @@ import type {
 } from "@/lib/vision/types";
 import { streamFeeds, fetchEarthquakes, fetchVideos } from "@/lib/vision/api";
 import { AppHeader } from "@/components/workspace/AppHeader";
+import { AppRail } from "@/components/workspace/AppRail";
 import { Sidebar } from "@/components/workspace/Sidebar";
 import { FeedList } from "@/components/workspace/FeedList";
-import { GlobePanel } from "@/components/workspace/GlobePanel";
+import {
+  GlobePanel,
+  type GlobePanelHandle,
+} from "@/components/workspace/GlobePanel";
 import { VideosPanel } from "@/components/workspace/VideosPanel";
 import { AgentDrawer } from "@/components/workspace/AgentDrawer";
+import { CommandPalette } from "@/components/workspace/CommandPalette";
 import { StatusBar } from "@/components/workspace/StatusBar";
 
 export default function VisionWorkspace() {
-  // Navigation & Workspace View State
+  // Workspace Navigation & Overlay States
   const [currentView, setCurrentView] = useState<WorkspaceView>("split");
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
 
   // Data States
   const [feeds, setFeeds] = useState<FeedItem[] | null>(null);
@@ -30,30 +36,28 @@ export default function VisionWorkspace() {
   const [videosLoading, setVideosLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Filtering States
+  // Filter States
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [minImportance, setMinImportance] = useState(0);
 
-  // Cross-component prompt to trigger agent
+  // Copilot Prompt Bridge & Globe Handle
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const globeRef = useRef<GlobePanelHandle | null>(null);
+  const pendingQuakeFocusRef = useRef<EarthquakeEvent | null>(null);
 
   // ---------------------------------------------------------------------------
-  // Data Loading Pipelines
+  // Data Ingestion
   // ---------------------------------------------------------------------------
   const loadFeeds = useCallback(async (refresh = false) => {
     if (!refresh) setFeedsLoading(true);
-
     try {
       const accumulated: FeedItem[] = [];
       await streamFeeds((incoming) => {
         accumulated.push(...incoming);
         setFeeds([...accumulated]);
-        if (!refresh) {
-          // Instant unblock as soon as cached batch arrives
-          setFeedsLoading(false);
-        }
+        if (!refresh) setFeedsLoading(false);
       });
       setFeeds([...accumulated]);
     } catch (err) {
@@ -66,8 +70,7 @@ export default function VisionWorkspace() {
 
   const loadEarthquakes = useCallback(async () => {
     try {
-      const data = await fetchEarthquakes();
-      setEarthquakes(data);
+      setEarthquakes(await fetchEarthquakes());
     } catch (err) {
       console.error("Earthquake fetch error:", err);
       setEarthquakes([]);
@@ -77,8 +80,7 @@ export default function VisionWorkspace() {
   const loadVideos = useCallback(async (refresh = false) => {
     if (!refresh) setVideosLoading(true);
     try {
-      const data = await fetchVideos();
-      setVideos(data);
+      setVideos(await fetchVideos());
     } catch (err) {
       console.error("Videos fetch error:", err);
       setVideos([]);
@@ -106,17 +108,39 @@ export default function VisionWorkspace() {
     }
   }, [loadFeeds, loadEarthquakes, loadVideos]);
 
+  // Execute queued earthquake focus when switching back to a globe view
+  useEffect(() => {
+    if (
+      (currentView === "split" || currentView === "globe") &&
+      pendingQuakeFocusRef.current
+    ) {
+      const eq = pendingQuakeFocusRef.current;
+      pendingQuakeFocusRef.current = null;
+      const timer = setTimeout(() => {
+        globeRef.current?.focusEarthquake(eq);
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [currentView]);
+
   // ---------------------------------------------------------------------------
-  // Keyboard Shortcuts (1, 2, 3, 4, C)
+  // Global Keyboard Shortcuts (⌘K / Ctrl+K, 1-5, F, C)
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger shortcuts if user is typing in an input / textarea
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+        return;
+      }
+
       const target = e.target as HTMLElement;
       if (
         target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
-        target.isContentEditable
+        target.tagName === "SELECT" ||
+        target.isContentEditable ||
+        commandOpen
       ) {
         return;
       }
@@ -125,7 +149,11 @@ export default function VisionWorkspace() {
       else if (e.key === "2") setCurrentView("feed");
       else if (e.key === "3") setCurrentView("globe");
       else if (e.key === "4") setCurrentView("videos");
-      else if (e.key.toLowerCase() === "c") {
+      else if (e.key === "5") setCurrentView("analyst");
+      else if (e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setFiltersOpen((prev) => !prev);
+      } else if (e.key.toLowerCase() === "c") {
         e.preventDefault();
         setCopilotOpen((prev) => !prev);
       }
@@ -133,10 +161,10 @@ export default function VisionWorkspace() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [commandOpen]);
 
   // ---------------------------------------------------------------------------
-  // Filter Logic
+  // Derived Filtered Signal Stream
   // ---------------------------------------------------------------------------
   const filteredFeeds = useMemo(() => {
     if (!feeds) return null;
@@ -156,7 +184,8 @@ export default function VisionWorkspace() {
         return false;
       }
       if (query) {
-        const text = `${item.title} ${item.summary ?? ""}`.toLowerCase();
+        const text =
+          `${item.title} ${item.summary ?? ""} ${item.source ?? ""}`.toLowerCase();
         if (!text.includes(query)) return false;
       }
       return true;
@@ -168,14 +197,32 @@ export default function VisionWorkspace() {
     return feeds.filter((f) => (f.importance ?? 0) >= 5).length;
   }, [feeds]);
 
+  const activeFilterCount =
+    (selectedCategory ? 1 : 0) +
+    (selectedCountry ? 1 : 0) +
+    (minImportance > 0 ? 1 : 0);
+
   // ---------------------------------------------------------------------------
-  // Handlers
+  // Action Handlers
   // ---------------------------------------------------------------------------
-  const handleAskAgent = useCallback((item: FeedItem) => {
-    const prompt = `Analyze and provide a strategic briefing on this news dispatch:\nTitle: "${item.title}"\nSource: ${item.source}\nLink: ${item.link}`;
-    setPendingPrompt(prompt);
-    setCopilotOpen(true);
-  }, []);
+  const handleAskPrompt = useCallback(
+    (prompt: string) => {
+      setPendingPrompt(prompt);
+      if (currentView !== "analyst") {
+        setCopilotOpen(true);
+      }
+    },
+    [currentView]
+  );
+
+  const handleAskAgent = useCallback(
+    (item: FeedItem) => {
+      handleAskPrompt(
+        `Analyze and provide a strategic briefing on this dispatch:\nTitle: "${item.title}"\nSource: ${item.source}\nLink: ${item.link}`
+      );
+    },
+    [handleAskPrompt]
+  );
 
   const handleResetFilters = useCallback(() => {
     setSearchQuery("");
@@ -184,26 +231,54 @@ export default function VisionWorkspace() {
     setMinImportance(0);
   }, []);
 
+  const handleFocusEarthquake = useCallback(
+    (eq: EarthquakeEvent) => {
+      if (currentView !== "split" && currentView !== "globe") {
+        pendingQuakeFocusRef.current = eq;
+        setCurrentView("globe");
+      } else {
+        globeRef.current?.focusEarthquake(eq);
+      }
+    },
+    [currentView]
+  );
+
   return (
-    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#070a11] text-slate-100 font-sans">
-      {/* 1. Top Command Header */}
+    <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#04060b] text-slate-100 font-sans pb-14 md:pb-0">
+      {/* 1. Top Precision Command Bar */}
       <AppHeader
         currentView={currentView}
-        onViewChange={setCurrentView}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        onOpenCommandPalette={() => setCommandOpen(true)}
         copilotOpen={copilotOpen}
-        onToggleCopilot={() => setCopilotOpen(!copilotOpen)}
+        onToggleCopilot={() => setCopilotOpen((prev) => !prev)}
+        filtersOpen={filtersOpen}
+        onToggleFilters={() => setFiltersOpen((prev) => !prev)}
+        activeFilterCount={activeFilterCount}
+        minImportance={minImportance}
+        onMinImportanceChange={setMinImportance}
         refreshing={refreshing}
         onRefresh={handleRefresh}
-        totalArticles={feeds?.length ?? 0}
         criticalCount={criticalCount}
       />
 
-      {/* 2. Middle Body: Sidebar + Main Workspace + Copilot Drawer */}
+      {/* 2. Body: Precision App Rail + Spatial Workspace + Persistent Copilot */}
       <div className="flex-1 flex min-h-0 relative overflow-hidden">
-        {/* Left Sidebar */}
+        <AppRail
+          currentView={currentView}
+          onViewChange={setCurrentView}
+          filtersOpen={filtersOpen}
+          onToggleFilters={() => setFiltersOpen((prev) => !prev)}
+          activeFilterCount={activeFilterCount}
+          copilotOpen={copilotOpen}
+          onToggleCopilot={() => setCopilotOpen((prev) => !prev)}
+        />
+
+        {/* Slide-Over Glass Signal Filter Matrix */}
         <Sidebar
+          open={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
           feeds={feeds}
           earthquakes={earthquakes}
           selectedCategory={selectedCategory}
@@ -212,88 +287,122 @@ export default function VisionWorkspace() {
           onCountrySelect={setSelectedCountry}
           minImportance={minImportance}
           onMinImportanceChange={setMinImportance}
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+          onFocusEarthquake={handleFocusEarthquake}
         />
 
-        {/* Center Workspace (Changes based on currentView) */}
-        <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[#070a11]">
-          {currentView === "split" && (
-            <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-white/[0.06]">
-              {/* Globe Section in Split View */}
-              <div className="h-[42%] lg:h-full lg:w-[48%] relative shrink-0">
+        {/* Center Spatial Stage */}
+        {currentView !== "analyst" && (
+          <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-[#04060b]">
+            {currentView === "split" && (
+              <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-white/[0.06]">
+                {/* Primary Spatial Globe Stage */}
+                <div className="h-[44%] lg:h-full lg:flex-1 relative min-w-0">
+                  <GlobePanel
+                    ref={globeRef}
+                    feeds={filteredFeeds}
+                    earthquakes={earthquakes}
+                    selectedCountry={selectedCountry}
+                    onCountrySelect={setSelectedCountry}
+                    onAskPrompt={handleAskPrompt}
+                    fullscreen={false}
+                    onToggleFullscreen={() => setCurrentView("globe")}
+                  />
+                </div>
+
+                {/* Docked Right Signal Wire */}
+                <div className="h-[56%] lg:h-full lg:w-[440px] xl:w-[480px] min-h-0 flex flex-col shrink-0">
+                  <FeedList
+                    feeds={filteredFeeds}
+                    loading={feedsLoading}
+                    onAskAgent={handleAskAgent}
+                    onCountrySelect={setSelectedCountry}
+                    selectedCountry={selectedCountry}
+                    selectedCategory={selectedCategory}
+                    minImportance={minImportance}
+                    onMinImportanceChange={setMinImportance}
+                    onResetFilters={handleResetFilters}
+                    mode="dock"
+                  />
+                </div>
+              </div>
+            )}
+
+            {currentView === "feed" && (
+              <FeedList
+                feeds={filteredFeeds}
+                loading={feedsLoading}
+                onAskAgent={handleAskAgent}
+                onCountrySelect={setSelectedCountry}
+                selectedCountry={selectedCountry}
+                selectedCategory={selectedCategory}
+                minImportance={minImportance}
+                onMinImportanceChange={setMinImportance}
+                onResetFilters={handleResetFilters}
+                mode="editorial"
+              />
+            )}
+
+            {currentView === "globe" && (
+              <div className="flex-1 w-full h-full relative">
                 <GlobePanel
+                  ref={globeRef}
                   feeds={filteredFeeds}
                   earthquakes={earthquakes}
                   selectedCountry={selectedCountry}
                   onCountrySelect={setSelectedCountry}
-                  fullscreen={false}
-                  onToggleFullscreen={() => setCurrentView("globe")}
+                  onAskPrompt={handleAskPrompt}
+                  fullscreen={true}
+                  onToggleFullscreen={() => setCurrentView("split")}
                 />
               </div>
+            )}
 
-              {/* Feed Stream in Split View */}
-              <div className="flex-1 h-[58%] lg:h-full min-h-0 flex flex-col">
-                <FeedList
-                  feeds={filteredFeeds}
-                  loading={feedsLoading}
-                  onAskAgent={handleAskAgent}
-                  onCountrySelect={setSelectedCountry}
-                  selectedCountry={selectedCountry}
-                  selectedCategory={selectedCategory}
-                  minImportance={minImportance}
-                  onResetFilters={handleResetFilters}
-                />
-              </div>
-            </div>
-          )}
-
-          {currentView === "feed" && (
-            <FeedList
-              feeds={filteredFeeds}
-              loading={feedsLoading}
-              onAskAgent={handleAskAgent}
-              onCountrySelect={setSelectedCountry}
-              selectedCountry={selectedCountry}
-              selectedCategory={selectedCategory}
-              minImportance={minImportance}
-              onResetFilters={handleResetFilters}
-            />
-          )}
-
-          {currentView === "globe" && (
-            <div className="flex-1 w-full h-full relative">
-              <GlobePanel
-                feeds={filteredFeeds}
-                earthquakes={earthquakes}
-                selectedCountry={selectedCountry}
-                onCountrySelect={setSelectedCountry}
-                fullscreen={true}
-                onToggleFullscreen={() => setCurrentView("split")}
+            {currentView === "videos" && (
+              <VideosPanel
+                videos={videos}
+                loading={videosLoading}
+                onAskPrompt={handleAskPrompt}
               />
-            </div>
-          )}
+            )}
+          </main>
+        )}
 
-          {currentView === "videos" && (
-            <VideosPanel videos={videos} loading={videosLoading} />
-          )}
-        </main>
-
-        {/* Right Copilot Drawer (Vision Agent) */}
+        {/* Persistent Copilot / Full Analyst Studio Instance */}
         <AgentDrawer
-          open={copilotOpen}
+          open={currentView === "analyst" || copilotOpen}
+          variant={currentView === "analyst" ? "studio" : "drawer"}
           onClose={() => setCopilotOpen(false)}
+          onOpenStudio={() => {
+            setCopilotOpen(false);
+            setCurrentView("analyst");
+          }}
           pendingPrompt={pendingPrompt}
           onClearPendingPrompt={() => setPendingPrompt(null)}
         />
       </div>
 
-      {/* 3. Bottom Status Bar */}
+      {/* 3. Precision Telemetry Bar */}
       <StatusBar
         articleCount={feeds?.length ?? 0}
+        filteredCount={filteredFeeds?.length ?? 0}
         earthquakeCount={earthquakes.length}
         loading={feedsLoading}
         refreshing={refreshing}
+      />
+
+      {/* 4. ⌘K Command Palette Overlay */}
+      <CommandPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        feeds={feeds}
+        earthquakes={earthquakes}
+        onViewChange={setCurrentView}
+        onCountrySelect={setSelectedCountry}
+        onCategorySelect={setSelectedCategory}
+        onFocusEarthquake={handleFocusEarthquake}
+        onMinImportanceChange={setMinImportance}
+        onResetFilters={handleResetFilters}
+        onAskCopilot={handleAskPrompt}
       />
     </div>
   );

@@ -29,7 +29,7 @@ export interface VideoItem {
 
 export type VisionTab = "news" | "chat";
 
-export type WorkspaceView = "split" | "feed" | "globe" | "videos";
+export type WorkspaceView = "split" | "feed" | "globe" | "videos" | "analyst";
 
 export interface TraceMetrics {
   ttft_ms: number;
