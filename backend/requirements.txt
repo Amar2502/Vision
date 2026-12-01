@@ -29,6 +29,7 @@ fastembed==0.9.1
 feedparser==6.0.12
 frozenlist==1.8.0
 geonamescache==3.0.2
+google-genai==3.6.1
 greenlet==3.5.2
 groq==0.37.1
 h11==0.16.0
@@ -47,16 +48,17 @@ jusText==3.0.2
 langchain==1.3.10
 langchain-classic==1.0.8
 langchain-community==0.4.2
-langchain-core==1.4.7
+langchain-core==1.8.5
+langchain-google-genai==4.5.3
 langchain-groq==1.1.3
 langchain-mcp-adapters==0.3.0
-langchain-protocol==0.0.17
+langchain-protocol==0.0.22
 langchain-text-splitters==1.1.2
 langgraph==1.2.6
 langgraph-checkpoint==4.1.1
 langgraph-prebuilt==1.1.0
 langgraph-sdk==0.4.2
-langsmith==0.8.15
+langsmith==0.16.3
 lxml==6.1.0
 lxml_html_clean==0.4.4
 markdown-it-py==4.2.0
@@ -120,5 +122,6 @@ wikipedia==1.4.0
 wrapt==2.1.2
 xxhash==3.7.0
 yarl==1.24.2
+yfinance==1.8.0
 youtube-transcript-api==1.2.4
 zstandard==0.25.0

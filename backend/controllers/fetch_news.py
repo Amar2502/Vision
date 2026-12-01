@@ -439,10 +439,10 @@ async def fetch_single_news(
 
 
 def _create_ingestion_llm():
-    if not os.getenv("GROQ_API_KEY"):
+    if not os.getenv("GEMINI_API_KEY"):
         return None
     try:
-        return get_chat_llm(temperature=0.0, timeout=15.0)
+        return get_chat_llm(timeout=20.0)
     except Exception:
         return None
 

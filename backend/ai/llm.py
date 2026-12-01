@@ -20,11 +20,13 @@ _INTERNAL_NEWS_TOOLS = {
 
 _agent = None
 _checkpointer = MemorySaver()
+MAX_TOOL_STEPS = 3
 
 
 class VisionAgentState(MessagesState):
     needs_web_fallback: bool
     fallback_prompted: bool
+    tool_steps: int
 
 
 def _build_agent():
@@ -33,10 +35,6 @@ def _build_agent():
         search_intelligence,
         search_video_briefings,
         search_web,
-        get_latest_news_for_country,
-        get_latest_news_for_category,
-        get_latest_news_for_source,
-        get_latest_news_for_importance,
         get_latest_news,
         get_earthquakes,
         read_article_url,
@@ -45,10 +43,22 @@ def _build_agent():
         yahoo_finance_news,
     ]
 
-    llm_with_tools = get_chat_llm(temperature=0.0).bind_tools(tools)
+    plain_llm = get_chat_llm()
+    llm_with_tools = plain_llm.bind_tools(tools)
 
     async def agent_node(state: VisionAgentState, config: RunnableConfig):
         sys_text = system_prompt
+        tool_steps = state.get("tool_steps", 0)
+
+        if tool_steps >= MAX_TOOL_STEPS:
+            sys_text += (
+                "\n\n[BUDGET NOTE: Maximum tool calls reached for this turn. "
+                "Synthesize your final cited answer now using ONLY the tool outputs already retrieved.]"
+            )
+            messages = [SystemMessage(content=sys_text), *state["messages"]]
+            response = await plain_llm.ainvoke(messages, config=config)
+            return {"messages": [response], "needs_web_fallback": False}
+
         if state.get("needs_web_fallback"):
             sys_text += (
                 "\n\n[RETRIEVAL NOTE: Internal news database returned no matching "
@@ -61,8 +71,9 @@ def _build_agent():
         return {"messages": [response], "needs_web_fallback": False}
 
     def grade_retrieval_node(state: VisionAgentState):
+        next_step = state.get("tool_steps", 0) + 1
         if state.get("fallback_prompted"):
-            return {"needs_web_fallback": False}
+            return {"needs_web_fallback": False, "tool_steps": next_step}
 
         # Inspect only tool messages from the current user turn
         turn_messages = []
@@ -73,7 +84,7 @@ def _build_agent():
 
         tool_msgs = [m for m in turn_messages if isinstance(m, ToolMessage)]
         used_web = any(m.name == "search_web" for m in tool_msgs)
-        internal_msgs = [m for m in tool_msgs if m.name in _INTERNAL_NEWS_TOOLS]
+        internal_msgs = [m for m in turn_messages if m.name in _INTERNAL_NEWS_TOOLS]
 
         def _is_empty(content) -> bool:
             return (
@@ -86,10 +97,14 @@ def _build_agent():
             _is_empty(m.content) for m in internal_msgs
         )
 
-        if all_internal_empty and not used_web:
-            return {"needs_web_fallback": True, "fallback_prompted": True}
+        if all_internal_empty and not used_web and next_step < MAX_TOOL_STEPS:
+            return {
+                "needs_web_fallback": True,
+                "fallback_prompted": True,
+                "tool_steps": next_step,
+            }
 
-        return {"needs_web_fallback": False}
+        return {"needs_web_fallback": False, "tool_steps": next_step}
 
     graph = StateGraph(VisionAgentState)
     graph.add_node("agent", agent_node)

@@ -40,8 +40,11 @@ const TOOL_LABELS: Record<string, string> = {
   get_earthquakes: "Checking Seismic Hazards",
   read_article_url: "Extracting Article Content",
   WikipediaQueryRun: "Querying Wikipedia Knowledge Base",
+  wikipedia: "Querying Wikipedia Knowledge Base",
   ArxivQueryRun: "Scanning arXiv Research Papers",
+  arxiv: "Scanning arXiv Research Papers",
   YahooFinanceNewsTool: "Querying Financial Telemetry",
+  yahoo_finance_news: "Querying Financial Telemetry",
 };
 
 function formatToolLabel(name: string): string {

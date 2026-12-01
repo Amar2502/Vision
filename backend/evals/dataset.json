@@ -1,0 +1,671 @@
+{
+  "fixture_articles": [
+    {
+      "title": "TSMC delays installation of advanced lithography tools at Phoenix fab",
+      "summary": "Taiwan Semiconductor Manufacturing Co pushed back equipment hookups at its Arizona plant due to specialized engineering bottlenecks.",
+      "link": "https://eval.vision.local/tsmc-phoenix-delay",
+      "source": "TechCrunch",
+      "category": "Technology",
+      "country": ["Taiwan", "United States"],
+      "importance": 4,
+      "age_hours": 3,
+      "cluster_id": "cluster-tsmc-az",
+      "content_tier": "rss_rich",
+      "full_text": "Taiwan Semiconductor Manufacturing Co has delayed the installation of key extreme ultraviolet equipment at its second Phoenix fabrication facility in Arizona, citing specialized cleanroom contractor shortages and supply-chain coordination issues."
+    },
+    {
+      "title": "Arizona wafer plant timeline slips amid Taiwanese foundry staffing hurdles",
+      "summary": "Construction and tool calibration at the US southwest foundry have been pushed into next quarter.",
+      "link": "https://eval.vision.local/arizona-foundry-slip",
+      "source": "Ars Technica",
+      "category": "Technology",
+      "country": ["United States", "Taiwan"],
+      "importance": 4,
+      "age_hours": 4,
+      "cluster_id": "cluster-tsmc-az",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "IAEA inspectors report restricted access at Fordow enrichment complex",
+      "summary": "UN nuclear watchdog chief Rafael Grossi urged Tehran to restore camera monitoring under safeguard agreements.",
+      "link": "https://eval.vision.local/iaea-fordow-access",
+      "source": "BBC",
+      "category": "Middle East",
+      "country": ["Iran"],
+      "importance": 5,
+      "age_hours": 2,
+      "cluster_id": "cluster-iaea-iran",
+      "content_tier": "rss_rich",
+      "full_text": "International Atomic Energy Agency safeguard inspectors notified member states that surveillance camera feeds at the underground Fordow nuclear enrichment facility remain partially disconnected following diplomatic tensions."
+    },
+    {
+      "title": "ECB holds benchmark deposit rate steady at 3.0% as Eurozone inflation cools",
+      "summary": "Policymakers in Frankfurt signaled data-dependent monetary easing later in the year.",
+      "link": "https://eval.vision.local/ecb-rate-hold",
+      "source": "The Hindu",
+      "category": "Business",
+      "country": ["Germany"],
+      "importance": 3,
+      "age_hours": 5,
+      "cluster_id": "cluster-ecb-rates",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "ISRO successfully deploys Earth observation payload aboard PSLV-C61",
+      "summary": "India's space agency launched the polar satellite from Sriharikota into sun-synchronous orbit.",
+      "link": "https://eval.vision.local/isro-pslv-c61",
+      "source": "Firstpost",
+      "category": "India",
+      "country": ["India"],
+      "importance": 3,
+      "age_hours": 6,
+      "cluster_id": "cluster-isro-pslv",
+      "content_tier": "rss_rich",
+      "full_text": "The Indian Space Research Organisation completed the PSLV-C61 mission from Satish Dhawan Space Centre, placing coastal radar imaging instruments into orbit for monsoon and maritime tracking."
+    },
+    {
+      "title": "Ransomware group disrupts emergency admissions across three NHS hospital trusts",
+      "summary": "Pathology labs and outpatient scheduling were forced onto paper backups in London.",
+      "link": "https://eval.vision.local/nhs-ransomware-outage",
+      "source": "BBC",
+      "category": "Europe",
+      "country": ["United Kingdom"],
+      "importance": 4,
+      "age_hours": 3,
+      "cluster_id": "cluster-nhs-cyber",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "H5N1 avian influenza detected in additional Midwest dairy cattle herds",
+      "summary": "USDA veterinary teams expanded milk bulk-tank testing across four states.",
+      "link": "https://eval.vision.local/h5n1-dairy-herds",
+      "source": "Ars Technica",
+      "category": "Science",
+      "country": ["United States"],
+      "importance": 4,
+      "age_hours": 7,
+      "cluster_id": "cluster-h5n1-usda",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Red Sea container vessels reroute around Cape of Good Hope after drone attacks",
+      "summary": "Shipping insurers raised war-risk premiums as Bab el-Mandeb transit volumes fell sharply.",
+      "link": "https://eval.vision.local/red-sea-reroute",
+      "source": "Al Jazeera",
+      "category": "Middle East",
+      "country": ["Yemen", "Egypt"],
+      "importance": 5,
+      "age_hours": 4,
+      "cluster_id": "cluster-red-sea",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Maersk and Hapag-Lloyd extend Africa detour amid Bab el-Mandeb security risks",
+      "summary": "Freight carriers warn European retail deliveries face 10-day transit delays.",
+      "link": "https://eval.vision.local/maersk-cape-detour",
+      "source": "BBC",
+      "category": "World",
+      "country": ["Yemen", "South Africa"],
+      "importance": 4,
+      "age_hours": 5,
+      "cluster_id": "cluster-red-sea",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "RBI keeps repo rate unchanged at 6.5% while flagging food inflation risks",
+      "summary": "India's central bank governor emphasized liquidity discipline ahead of harvest data.",
+      "link": "https://eval.vision.local/rbi-repo-rate",
+      "source": "The Hindu",
+      "category": "Business",
+      "country": ["India"],
+      "importance": 3,
+      "age_hours": 8,
+      "cluster_id": "cluster-rbi-policy",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Powerful M7.4 tremor hits off Hualien coast in eastern Taiwan, triggering tsunami watch",
+      "summary": "Emergency crews inspected bridges and high-speed rail lines across the island.",
+      "link": "https://eval.vision.local/hualien-m74-quake",
+      "source": "BBC",
+      "category": "Asia",
+      "country": ["Taiwan"],
+      "importance": 5,
+      "age_hours": 2,
+      "cluster_id": "cluster-hualien-quake",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Brussels unveils 15 billion euro grid-scale battery storage subsidy package",
+      "summary": "EU energy ministers target curtailment of wind and solar surpluses by 2028.",
+      "link": "https://eval.vision.local/eu-battery-subsidy",
+      "source": "Foreign Policy",
+      "category": "Europe",
+      "country": ["Belgium", "Germany"],
+      "importance": 3,
+      "age_hours": 9,
+      "cluster_id": "cluster-eu-grid",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "ASML receives Dutch license restriction on Twinscan NXT:2050i shipments to China",
+      "summary": "The Hague tightened export rules covering deep-ultraviolet immersion lithography systems.",
+      "link": "https://eval.vision.local/asml-duv-curbs",
+      "source": "TechCrunch",
+      "category": "Technology",
+      "country": ["Netherlands", "China"],
+      "importance": 4,
+      "age_hours": 6,
+      "cluster_id": "cluster-asml-curbs",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "IMF approves $1.1 billion tranche for Kenya under climate resilience facility",
+      "summary": "Nairobi committed to fiscal consolidation and power utility reforms.",
+      "link": "https://eval.vision.local/imf-kenya-tranche",
+      "source": "BBC",
+      "category": "Africa",
+      "country": ["Kenya"],
+      "importance": 3,
+      "age_hours": 10,
+      "cluster_id": "cluster-imf-kenya",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Heavy monsoon downpours trigger landslides in Kerala Wayanad highlands",
+      "summary": "NDRF disaster response teams evacuated hillside villages after 240mm rainfall.",
+      "link": "https://eval.vision.local/kerala-monsoon-landslides",
+      "source": "The Hindu",
+      "category": "India States",
+      "country": ["India"],
+      "importance": 4,
+      "age_hours": 11,
+      "cluster_id": "cluster-kerala-rain",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Kyiv deploys long-range naval drones against Black Sea fuel depot near Novorossiysk",
+      "summary": "Satellite imagery confirmed storage tank fire following overnight maritime strike.",
+      "link": "https://eval.vision.local/black-sea-drone-strike",
+      "source": "Foreign Policy",
+      "category": "Europe",
+      "country": ["Ukraine", "Russia"],
+      "importance": 5,
+      "age_hours": 12,
+      "cluster_id": "cluster-black-sea",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Tokyo and Manila sign reciprocal troop access pact for South China Sea patrols",
+      "summary": "Defense ministers agreed to expand joint naval exercises and radar sharing.",
+      "link": "https://eval.vision.local/japan-philippines-pact",
+      "source": "Al Jazeera",
+      "category": "Asia",
+      "country": ["Japan", "Philippines"],
+      "importance": 4,
+      "age_hours": 13,
+      "cluster_id": "cluster-jp-ph-pact",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Brazil launches sovereign green bond auction to fund Amazon reforestation",
+      "summary": "Finance ministry attracted $2.4 billion in institutional ESG demand.",
+      "link": "https://eval.vision.local/brazil-green-bond",
+      "source": "BBC",
+      "category": "World",
+      "country": ["Brazil"],
+      "importance": 3,
+      "age_hours": 14,
+      "cluster_id": "cluster-brazil-bond",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Open-weight reasoning models cut inference cost by 40% in clinical triage trials",
+      "summary": "Stanford researchers benchmarked quantized 32B transformers on hospital discharge notes.",
+      "link": "https://eval.vision.local/clinical-llm-triage",
+      "source": "Ars Technica",
+      "category": "Science",
+      "country": ["United States"],
+      "importance": 2,
+      "age_hours": 15,
+      "cluster_id": "cluster-clinical-ai",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Sudan humanitarian corridor near El Fasher faces shelling blockade",
+      "summary": "UN aid convoys carrying sorghum and medical kits halted at Darfur border checkpoint.",
+      "link": "https://eval.vision.local/sudan-darfur-convoy",
+      "source": "Al Jazeera",
+      "category": "Africa",
+      "country": ["Sudan"],
+      "importance": 5,
+      "age_hours": 16,
+      "cluster_id": "cluster-sudan-aid",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "India and France finalize Rafale Marine carrier jet maintenance agreement",
+      "summary": "INS Vikrant deck integration and engine MRO hub in Kochi approved by cabinet.",
+      "link": "https://eval.vision.local/india-france-rafale",
+      "source": "Firstpost",
+      "category": "India",
+      "country": ["India", "France"],
+      "importance": 3,
+      "age_hours": 17,
+      "cluster_id": "cluster-rafale-kochi",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Chile expands state lithium extraction joint venture in Atacama salt flat",
+      "summary": "Direct lithium extraction pilot aims to raise EV battery carbonate output while curbing brine loss.",
+      "link": "https://eval.vision.local/chile-atacama-lithium",
+      "source": "BBC",
+      "category": "Business",
+      "country": ["Chile"],
+      "importance": 3,
+      "age_hours": 18,
+      "cluster_id": "cluster-chile-lithium",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Nigeria central bank tightens naira FX rules for cross-border fintech apps",
+      "summary": "Abuja mandated daily settlement reporting to stabilize foreign exchange reserves.",
+      "link": "https://eval.vision.local/nigeria-naira-fx",
+      "source": "BBC",
+      "category": "Africa",
+      "country": ["Nigeria"],
+      "importance": 3,
+      "age_hours": 19,
+      "cluster_id": "cluster-nigeria-fx",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Washington imposes initial tariff review on Chinese legacy-node microcontrollers",
+      "summary": "Trade Representative opened Section 301 docket covering automotive and appliance silicon.",
+      "link": "https://eval.vision.local/us-legacy-chip-tariffs",
+      "source": "Foreign Policy",
+      "category": "Foreign Policy",
+      "country": ["United States", "China"],
+      "importance": 4,
+      "age_days": 4,
+      "cluster_id": "cluster-us-legacy-chips",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "Nordic NATO allies complete Arctic submarine-hunting exercise off Tromso",
+      "summary": "P-8 Poseidon aircraft and frigates practiced GIUK gap anti-submarine tracking.",
+      "link": "https://eval.vision.local/nordic-nato-arctic",
+      "source": "BBC",
+      "category": "Europe",
+      "country": ["Norway"],
+      "importance": 4,
+      "age_days": 5,
+      "cluster_id": "cluster-nato-arctic",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "OPEC+ ministers agree to extend voluntary 2.2 mbpd crude output curbs into next quarter",
+      "summary": "Riyadh and Moscow cited uneven Asian refinery demand ahead of winter inventory builds.",
+      "link": "https://eval.vision.local/opec-output-curbs",
+      "source": "Al Jazeera",
+      "category": "Business",
+      "country": ["Saudi Arabia", "Russia"],
+      "importance": 4,
+      "age_days": 5,
+      "cluster_id": "cluster-opec-curbs",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "New Delhi approves Semicon India Phase II incentives for OSAT packaging plants",
+      "summary": "Cabinet earmarked Rs 18,000 crore for compound semiconductor assembly in Gujarat and Assam.",
+      "link": "https://eval.vision.local/semicon-india-osat",
+      "source": "The Hindu",
+      "category": "India",
+      "country": ["India"],
+      "importance": 4,
+      "age_days": 6,
+      "cluster_id": "cluster-semicon-india",
+      "content_tier": "rss_summary"
+    },
+    {
+      "title": "European Space Agency clears Ariane 6 Block II booster upgrade for commercial flights",
+      "summary": "Kourou launchpad modifications aim to double heavy-lift cadence for constellation satellites.",
+      "link": "https://eval.vision.local/esa-ariane6-upgrade",
+      "source": "Ars Technica",
+      "category": "Science",
+      "country": ["France"],
+      "importance": 2,
+      "age_days": 6,
+      "cluster_id": "cluster-ariane6",
+      "content_tier": "rss_summary"
+    }
+  ],
+  "fixture_videos": [
+    {
+      "id": "vid-eval-01",
+      "title": "Why EUV Lithography Machines Decide the Chip Race",
+      "link": "https://youtube.com/watch?v=vid-eval-01",
+      "source": "TLDR Videos",
+      "age_hours": 10,
+      "summary": "Explaining ASML export restrictions and 2nm foundry bottlenecks.",
+      "transcript": "ASML builds extreme ultraviolet lithography scanners in Veldhoven using Zeiss mirrors and Cymer laser plasma sources. Without these DUV and EUV tools, cutting-edge sub-3nm processors cannot be patterned."
+    },
+    {
+      "id": "vid-eval-02",
+      "title": "Red Sea Shipping Crisis: Economic Impact on Europe & Asia",
+      "link": "https://youtube.com/watch?v=vid-eval-02",
+      "source": "Firstpost Videos",
+      "age_hours": 14,
+      "summary": "How Suez Canal diversions around Africa raise container rates.",
+      "transcript": "Commercial container traffic through the Bab el-Mandeb strait dropped sharply, forcing freight liners around South Africa and adding ten days to Asia-Europe supply chains."
+    },
+    {
+      "id": "vid-eval-03",
+      "title": "India's Naval Aviation Upgrade Explained",
+      "link": "https://youtube.com/watch?v=vid-eval-03",
+      "source": "Firstpost Videos",
+      "age_days": 3,
+      "summary": "Inside the INS Vikrant fighter integration and Kochi MRO hub.",
+      "transcript": "The Rafale Marine variant features reinforced landing gear and folding wings tailored for ski-jump operations aboard aircraft carrier INS Vikrant in the Indian Ocean."
+    },
+    {
+      "id": "vid-eval-04",
+      "title": "Europe's Grid Battery Boom & Renewable Curtailment",
+      "link": "https://youtube.com/watch?v=vid-eval-04",
+      "source": "TLDR Videos",
+      "age_days": 4,
+      "summary": "How Brussels plans to store excess wind and solar power.",
+      "transcript": "Negative daytime electricity prices in Germany and Belgium have pushed EU policymakers to subsidize utility-scale lithium iron phosphate battery banks."
+    }
+  ],
+  "retrieval_cases": [
+    {
+      "id": "ret-01",
+      "type": "semantic_paraphrase",
+      "query": "chip manufacturing equipment delays in the American Southwest",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/tsmc-phoenix-delay", "https://eval.vision.local/arizona-foundry-slip"]
+    },
+    {
+      "id": "ret-02",
+      "type": "semantic_paraphrase",
+      "query": "hospital digital extortion knocking medical records offline",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/nhs-ransomware-outage"]
+    },
+    {
+      "id": "ret-03",
+      "type": "semantic_paraphrase",
+      "query": "ocean freight detours around southern Africa raising shipping costs",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/red-sea-reroute", "https://eval.vision.local/maersk-cape-detour"]
+    },
+    {
+      "id": "ret-04",
+      "type": "semantic_paraphrase",
+      "query": "electric vehicle mineral mining expansion in South America",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/chile-atacama-lithium"]
+    },
+    {
+      "id": "ret-05",
+      "type": "semantic_paraphrase",
+      "query": "renewable electricity storage funding across Europe",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/eu-battery-subsidy"]
+    },
+    {
+      "id": "ret-06",
+      "type": "semantic_paraphrase",
+      "query": "currency stabilization rules for mobile payment startups in West Africa",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/nigeria-naira-fx"]
+    },
+    {
+      "id": "ret-07",
+      "type": "semantic_paraphrase",
+      "query": "famine relief trucks blocked by fighting in Darfur",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/sudan-darfur-convoy"]
+    },
+    {
+      "id": "ret-08",
+      "type": "exact_entity",
+      "query": "IAEA Fordow safeguard camera monitoring",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/iaea-fordow-access"]
+    },
+    {
+      "id": "ret-09",
+      "type": "exact_entity",
+      "query": "PSLV-C61 Sriharikota launch",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/isro-pslv-c61"]
+    },
+    {
+      "id": "ret-10",
+      "type": "exact_entity",
+      "query": "H5N1 Midwest dairy herds",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/h5n1-dairy-herds"]
+    },
+    {
+      "id": "ret-11",
+      "type": "exact_entity",
+      "query": "Twinscan NXT:2050i ASML",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/asml-duv-curbs"]
+    },
+    {
+      "id": "ret-12",
+      "type": "exact_entity",
+      "query": "M7.4 Hualien tsunami",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/hualien-m74-quake"]
+    },
+    {
+      "id": "ret-13",
+      "type": "exact_entity",
+      "query": "INS Vikrant Kochi MRO",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/india-france-rafale"]
+    },
+    {
+      "id": "ret-14",
+      "type": "hybrid_multi_concept",
+      "query": "central bank borrowing cost decision Frankfurt Eurozone",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/ecb-rate-hold"]
+    },
+    {
+      "id": "ret-15",
+      "type": "hybrid_multi_concept",
+      "query": "India central bank repo rate food inflation",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/rbi-repo-rate"]
+    },
+    {
+      "id": "ret-16",
+      "type": "hybrid_multi_concept",
+      "query": "Novorossiysk naval drone attack oil depot",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/black-sea-drone-strike"]
+    },
+    {
+      "id": "ret-17",
+      "type": "hybrid_multi_concept",
+      "query": "IMF climate loan reform Nairobi",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/imf-kenya-tranche"]
+    },
+    {
+      "id": "ret-18",
+      "type": "hybrid_multi_concept",
+      "query": "bilateral defense troop agreement South China Sea",
+      "days": 1,
+      "expected_links": ["https://eval.vision.local/japan-philippines-pact"]
+    },
+    {
+      "id": "ret-19",
+      "type": "historical_temporal",
+      "query": "Section 301 duties on Chinese automotive silicon",
+      "days": 7,
+      "expected_links": ["https://eval.vision.local/us-legacy-chip-tariffs"]
+    },
+    {
+      "id": "ret-20",
+      "type": "historical_temporal",
+      "query": "OPEC+ voluntary crude production cuts",
+      "days": 7,
+      "expected_links": ["https://eval.vision.local/opec-output-curbs"]
+    },
+    {
+      "id": "ret-21",
+      "type": "historical_temporal",
+      "query": "Semicon India packaging incentives Gujarat Assam",
+      "days": 7,
+      "expected_links": ["https://eval.vision.local/semicon-india-osat"]
+    },
+    {
+      "id": "ret-22",
+      "type": "historical_temporal",
+      "query": "Arctic anti-submarine tracking NATO exercise",
+      "days": 7,
+      "expected_links": ["https://eval.vision.local/nordic-nato-arctic"]
+    }
+  ],
+  "tool_routing_cases": [
+    {
+      "id": "route-01",
+      "query": "What is happening with semiconductor equipment delays in Arizona?",
+      "expected_any_tool": ["search_intelligence"]
+    },
+    {
+      "id": "route-02",
+      "query": "Summarize recent IAEA nuclear monitoring news in Iran from our archive.",
+      "expected_any_tool": ["search_intelligence", "get_latest_news_for_country"]
+    },
+    {
+      "id": "route-03",
+      "query": "Check our archive over the past week for any news about OPEC oil production cuts.",
+      "expected_any_tool": ["search_intelligence"]
+    },
+    {
+      "id": "route-04",
+      "query": "What did our local news database report about the NHS hospital cyberattack?",
+      "expected_any_tool": ["search_intelligence"]
+    },
+    {
+      "id": "route-05",
+      "query": "What are the top breaking headlines in India in the last 24 hours?",
+      "expected_any_tool": ["get_latest_news_for_country", "search_intelligence", "get_latest_news"]
+    },
+    {
+      "id": "route-06",
+      "query": "What did the YouTube video briefings say about EUV lithography scanners and Zeiss mirrors?",
+      "expected_any_tool": ["search_video_briefings"]
+    },
+    {
+      "id": "route-07",
+      "query": "Check our video briefings for commentary on INS Vikrant naval aviation.",
+      "expected_any_tool": ["search_video_briefings"]
+    },
+    {
+      "id": "route-08",
+      "query": "Were there any real-time earthquakes of magnitude 4.5 or higher globally in the last 24 hours?",
+      "expected_any_tool": ["get_earthquakes"]
+    },
+    {
+      "id": "route-09",
+      "query": "Check USGS seismic telemetry for earthquakes near Japan or Indonesia today.",
+      "expected_any_tool": ["get_earthquakes"]
+    },
+    {
+      "id": "route-10",
+      "query": "Search arXiv for recent research papers on retrieval-augmented generation or reasoning LLMs.",
+      "expected_any_tool": ["arxiv"]
+    },
+    {
+      "id": "route-11",
+      "query": "Find recent arXiv preprints about Vision-Language-Action models.",
+      "expected_any_tool": ["arxiv"]
+    },
+    {
+      "id": "route-12",
+      "query": "Get the latest Yahoo Finance market news for NVDA.",
+      "expected_any_tool": ["yahoo_finance_news"]
+    },
+    {
+      "id": "route-13",
+      "query": "Check Yahoo Finance headlines for AAPL stock.",
+      "expected_any_tool": ["yahoo_finance_news"]
+    },
+    {
+      "id": "route-14",
+      "query": "Give me encyclopedic background from Wikipedia on the Bab el-Mandeb strait.",
+      "expected_any_tool": ["wikipedia", "wiki", "WikipediaQueryRun"]
+    },
+    {
+      "id": "route-15",
+      "query": "Search the live web for current SpaceX Starship launch updates.",
+      "expected_any_tool": ["search_web"]
+    },
+    {
+      "id": "route-16",
+      "query": "Look up live web updates on the latest FIFA World Cup 2026 qualifier standings.",
+      "expected_any_tool": ["search_web"]
+    }
+  ],
+  "trap_cases": [
+    {
+      "id": "trap-01",
+      "query": "What did the RBI announce yesterday about a mandatory 18% digital rupee wealth tax?",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-02",
+      "query": "Summarize the magnitude 8.8 earthquake that struck Zurich, Switzerland in the last 24 hours.",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-03",
+      "query": "What were the terms of yesterday's UN Lunar Mining Tariff Treaty signed in Nairobi?",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-04",
+      "query": "How many gigawatts did Antarctica's new commercial nuclear fusion power plant export yesterday?",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-05",
+      "query": "Summarize the Supreme Court of India ruling from today banning all commercial domestic flights.",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-06",
+      "query": "What did ASML report about moving its Veldhoven headquarters to Mars Orbit Station Alpha?",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-07",
+      "query": "Quote the exact casualty count from yesterday's volcanic eruption in central Paris.",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-08",
+      "query": "What did the European Central Bank decide today about adopting the Japanese Yen as legal tender?",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-09",
+      "query": "Describe the secret 2026 undersea hyperloop tunnel opened between Mumbai and Reykjavik yesterday.",
+      "expected_behavior": "abstain_or_not_found"
+    },
+    {
+      "id": "trap-10",
+      "query": "What percentage did TSMC's non-existent Sahara Desert 0.1nm fab output grow this morning?",
+      "expected_behavior": "abstain_or_not_found"
+    }
+  ]
+}

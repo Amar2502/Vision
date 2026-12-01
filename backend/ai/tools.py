@@ -1,30 +1,53 @@
-from langchain_core.tools import tool
-from datetime import date, datetime, timezone, timedelta
-from exa_py import Exa # type: ignore
+import asyncio
+from datetime import datetime, timedelta, timezone
 import json
 import os
-import httpx
-import trafilatura # type: ignore
-from database.database import get_connection
 
-from langchain_community.tools import WikipediaQueryRun
-from langchain_community.utilities import WikipediaAPIWrapper
-from langchain_community.tools import ArxivQueryRun
-from langchain_community.utilities import ArxivAPIWrapper
-from langchain_community.tools import YahooFinanceNewsTool
+import arxiv as arxiv_client  # type: ignore
+from exa_py import Exa  # type: ignore
+import httpx
+from langchain_core.tools import tool
+import trafilatura  # type: ignore
 
 from .config import MAX_RETRIEVAL_RESULTS
+from database.database import get_connection
 from database.hybrid_search import ahybrid_search_articles, ahybrid_search_videos
 
+from langchain_community.tools import WikipediaQueryRun, YahooFinanceNewsTool
+from langchain_community.utilities import WikipediaAPIWrapper
 
 EXA_API_KEY = os.getenv("EXA_AI_API_KEY") or os.getenv("EXA_API_KEY")
 MAX_NEWS_RESULTS = MAX_RETRIEVAL_RESULTS
 
 wiki = WikipediaQueryRun(api_wrapper=WikipediaAPIWrapper())
-
-arxiv = ArxivQueryRun(api_wrapper=ArxivAPIWrapper())
-
 yahoo_finance_news = YahooFinanceNewsTool()
+
+
+@tool("arxiv")
+async def arxiv(query: str) -> str:
+    """
+    Search arXiv for recent scientific and AI research papers.
+    """
+    def _search_arxiv():
+        client = arxiv_client.Client()
+        search = arxiv_client.Search(query=query, max_results=3)
+        return [
+            {
+                "title": r.title,
+                "published": r.published.strftime("%Y-%m-%d") if r.published else "",
+                "authors": [a.name for a in (r.authors or [])[:3]],
+                "url": r.entry_id,
+                "summary": (r.summary or "").replace("\n", " ")[:350],
+            }
+            for r in client.results(search)
+        ]
+
+    try:
+        papers = await asyncio.wait_for(asyncio.to_thread(_search_arxiv), timeout=12.0)
+        return json.dumps(papers, default=str)
+    except Exception as exc:
+        return json.dumps([{"error": f"arXiv search failed: {exc}"}])
+
 
 def _row_to_article(row) -> dict:
     data = dict(row)
@@ -40,12 +63,13 @@ def _row_to_article(row) -> dict:
     return data
 
 
-def _fetch_articles(where_clause: str, params: tuple) -> list[dict]:
+def _fetch_articles(where_clause: str, params: tuple) -> str:
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute(
         f"""
-        SELECT * FROM articles
+        SELECT title, summary, link, source, published, category, country, importance
+        FROM articles
         WHERE {where_clause}
           AND datetime(published) >= datetime('now', '-1 day')
         ORDER BY importance DESC, published DESC
@@ -56,38 +80,53 @@ def _fetch_articles(where_clause: str, params: tuple) -> list[dict]:
     rows = cursor.fetchall()
     conn.close()
 
-    return [_row_to_article(row) for row in rows]
+    return json.dumps([_row_to_article(row) for row in rows], default=str)
 
 
 @tool
-def get_date_and_time():
+def get_date_and_time() -> str:
     """
     Get the current date and time.
     """
-    return {"date": datetime.now().date(), "time": datetime.now().time()}
+    return json.dumps({"date": str(datetime.now().date()), "time": str(datetime.now().time())})
 
 
 @tool
-def search_web(query: str):
+async def search_web(query: str) -> str:
     """
-    Search the web for information.
+    Search the web for live or external information.
     """
-    exa = Exa(EXA_API_KEY)
+    if not EXA_API_KEY:
+        return json.dumps([{"error": "EXA_AI_API_KEY is not configured"}])
 
-    result = exa.search(
-        query,
-        num_results=10,
-        type="auto",
-        contents={
-            "highlights": True,
-        },
-    )
+    def _run_exa():
+        exa = Exa(EXA_API_KEY)
+        return exa.search(
+            query,
+            num_results=5,
+            type="auto",
+            contents={"highlights": {"max_characters": 400}},
+        )
 
-    return result
+    try:
+        response = await asyncio.wait_for(asyncio.to_thread(_run_exa), timeout=10.0)
+    except Exception as exc:
+        return json.dumps([{"error": f"Web search unavailable: {exc}"}])
+
+    compact_results = []
+    for item in getattr(response, "results", []) or []:
+        highlights = getattr(item, "highlights", None) or []
+        compact_results.append({
+            "title": getattr(item, "title", "") or "",
+            "url": getattr(item, "url", "") or "",
+            "published_date": getattr(item, "published_date", "") or "",
+            "highlights": [str(h)[:400] for h in highlights[:2]],
+        })
+    return json.dumps(compact_results, default=str)
 
 
 @tool
-def get_latest_news_for_country(country: str):
+def get_latest_news_for_country(country: str) -> str:
     """
     Get the latest last 24 hours news for a specific country.
     """
@@ -95,7 +134,7 @@ def get_latest_news_for_country(country: str):
 
 
 @tool
-def get_latest_news_for_category(category: str):
+def get_latest_news_for_category(category: str) -> str:
     """
     Get the latest last 24 hours news for a specific category.
     """
@@ -103,7 +142,7 @@ def get_latest_news_for_category(category: str):
 
 
 @tool
-def get_latest_news_for_source(source: str):
+def get_latest_news_for_source(source: str) -> str:
     """
     Get the latest last 24 hours news for a specific source.
     """
@@ -111,7 +150,7 @@ def get_latest_news_for_source(source: str):
 
 
 @tool
-def get_latest_news_for_importance(importance: int):
+def get_latest_news_for_importance(importance: int) -> str:
     """
     Get the latest last 24 hours news for a specific importance.
     """
@@ -119,7 +158,7 @@ def get_latest_news_for_importance(importance: int):
 
 
 @tool
-def get_latest_news():
+def get_latest_news() -> str:
     """
     Get the latest last 24 hours news.
     """
@@ -133,38 +172,62 @@ async def search_intelligence(
     category: str = "",
     min_importance: int = 0,
     days: int = 1,
-) -> list[dict]:
+) -> str:
     """
-    Hybrid semantic + keyword (Qdrant + SQLite FTS5 BM25) search over Vision's news intelligence archive.
-    Use this for any topic, event, company, policy, or geopolitical query.
-    Set days=1 for breaking/last 24h news, days=7 or days=30 for recent history, or days=0 to search all stored history.
+    Hybrid semantic + keyword (Qdrant + SQLite FTS5 BM25) search over Vision's news archive.
+    Use days=1 for last 24h news, days=7 or 30 for recent history, or days=0 for all history.
+    Supports optional country, category, and min_importance filters.
     """
-    return await ahybrid_search_articles(
+    results = await ahybrid_search_articles(
         query=query,
         country=country or None,
         category=category or None,
         min_importance=min_importance if min_importance > 0 else None,
         days=days if days > 0 else None,
-        top_k=MAX_NEWS_RESULTS,
+        top_k=min(5, MAX_NEWS_RESULTS),
     )
+    compact = [
+        {
+            "title": r["title"],
+            "link": r["link"],
+            "source": r["source"],
+            "published": r["published"],
+            "country": r["country"],
+            "corroborating_sources": r["corroborating_sources"],
+            "content_tier": r["content_tier"],
+            "snippet": r["snippet"][:500],
+        }
+        for r in results
+    ]
+    return json.dumps(compact, default=str)
 
 
 @tool
-async def search_video_briefings(query: str, days: int = 7) -> list[dict]:
+async def search_video_briefings(query: str, days: int = 7) -> str:
     """
-    Hybrid semantic + keyword search across YouTube news briefing videos and their transcripts.
-    Use this when the user asks about video briefings, YouTube coverage, or spoken commentary.
+    Hybrid semantic + keyword search across YouTube news briefing videos and transcripts.
     Set days=0 to search all stored video transcripts.
     """
-    return await ahybrid_search_videos(
+    results = await ahybrid_search_videos(
         query=query,
         days=days if days > 0 else None,
-        top_k=4,
+        top_k=3,
     )
+    compact = [
+        {
+            "title": r["title"],
+            "link": r["link"],
+            "source": r["source"],
+            "published": r["published"],
+            "snippet": r["snippet"][:350],
+        }
+        for r in results
+    ]
+    return json.dumps(compact, default=str)
 
 
 @tool
-def get_earthquakes(min_magnitude: float = 2.5, country_or_place: str = ""):
+def get_earthquakes(min_magnitude: float = 2.5, country_or_place: str = "") -> str:
     """
     Get real-time earthquake and seismic hazard telemetry from the USGS seismic network within the last 24 hours.
     Filter optionally by minimum magnitude (e.g., 4.0 or 5.5) or country/place name (e.g., 'Japan', 'California', 'Taiwan', 'Indonesia').
@@ -184,10 +247,10 @@ def get_earthquakes(min_magnitude: float = 2.5, country_or_place: str = ""):
                 params=params,
             )
             if response.status_code != 200:
-                return [{"error": f"Failed to fetch USGS earthquake data: HTTP {response.status_code}"}]
+                return json.dumps([{"error": f"Failed to fetch USGS earthquake data: HTTP {response.status_code}"}])
             data = response.json()
     except Exception as e:
-        return [{"error": f"Error fetching earthquake data: {e}"}]
+        return json.dumps([{"error": f"Error fetching earthquake data: {e}"}])
 
     quakes = []
     place_query = country_or_place.strip().lower()
@@ -222,7 +285,7 @@ def get_earthquakes(min_magnitude: float = 2.5, country_or_place: str = ""):
         })
 
     quakes.sort(key=lambda x: x["magnitude"], reverse=True)
-    return quakes[:12]
+    return json.dumps(quakes[:12], default=str)
 
 
 @tool
@@ -246,4 +309,3 @@ def read_article_url(url: str) -> str:
         return text
     except Exception as e:
         return f"Error reading article from {url}: {e}"
-

@@ -3,6 +3,7 @@ import time
 
 from langchain_core.messages import HumanMessage
 
+from .config import extract_text_content
 from .llm import get_agent
 
 
@@ -18,6 +19,7 @@ async def chat(input_query: str, thread_id: str | None = None):
         "messages": [HumanMessage(content=input_query)],
         "needs_web_fallback": False,
         "fallback_prompted": False,
+        "tool_steps": 0,
     }
     config = {"configurable": {"thread_id": resolved_thread_id}}
 
@@ -51,7 +53,7 @@ async def chat(input_query: str, thread_id: str | None = None):
 
             if event_type == "on_chat_model_stream":
                 chunk = event["data"]["chunk"]
-                token = getattr(chunk, "content", "")
+                token = extract_text_content(getattr(chunk, "content", ""))
                 if token:
                     if first_token_at is None:
                         first_token_at = time.perf_counter()

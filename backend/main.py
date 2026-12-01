@@ -18,7 +18,7 @@ from database.vector_store import close_vector_store, init_vector_store
 from models import video
 
 from ai.chat import chat
-from ai.config import get_chat_llm
+from ai.config import extract_text_content, get_chat_llm
 
 
 @asynccontextmanager
@@ -83,7 +83,7 @@ async def summarize(request: Request):
         )
     ])
 
-    return response.content
+    return extract_text_content(response.content)
 
 @app.get("/videos", response_model=List[video])
 async def get_videos():
@@ -130,7 +130,7 @@ async def summarize_video(request: Request):
         )
     ])
 
-    return response.content
+    return extract_text_content(response.content)
 
 @app.post("/chat")
 async def chat_api(request: Request):

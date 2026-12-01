@@ -1,5 +1,5 @@
 from typing import List
-from langchain_groq import ChatGroq  # type: ignore
+from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, Field
 
 from utils.country_list import normalize_country_name
@@ -24,7 +24,7 @@ class BatchCountrySchema(BaseModel):
 
 async def get_countries_batch(
     articles: List[dict],
-    llm: ChatGroq,
+    llm: BaseChatModel,
 ) -> dict[int, ArticleCountryResult]:
     """Extract countries and importance for a batch of unresolved articles in one LLM call."""
     if not articles:
@@ -71,7 +71,7 @@ async def get_countries_batch(
     return results_by_idx
 
 
-async def get_countries(heading: str, summary: str, llm: ChatGroq):
+async def get_countries(heading: str, summary: str, llm: BaseChatModel):
     """Single-article convenience wrapper around get_countries_batch."""
     batch = await get_countries_batch(
         [{"idx": 0, "title": heading, "summary": summary}],
